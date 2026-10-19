@@ -36,6 +36,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
 .eventGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(max-width:560px){body{padding:8px}.eventGrid{grid-template-columns:1fr}.playerControls button{min-width:28%}.viewer,.viewerInner{min-height:68vh}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <main class="app">
@@ -98,6 +99,13 @@ const VIEWER_PASSCODE = "1234";
 const EDITOR_PASSCODE = "5678";
 const ALLOW_NEAR_VIEWER_PASS = true;
 const MAX_EDIT_DISTANCE = 1;
+// Paste the Supabase Project URL and publishable/anon key after following SETUP-SUPABASE.md.
+// Never put a service_role key or database password in this public HTML.
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+const CLOUD_CONFIGURED = /^https:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20;
+const SUPABASE_BUCKET = "passcode-media";
+let supabaseClient = null;
 
 const DEFAULT_DATA = {
  title:"Một lời nhắn dành cho bạn",
