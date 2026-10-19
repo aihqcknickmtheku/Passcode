@@ -195,7 +195,9 @@ function tick(){
  else if(messageEvents.length){msg="";speed=Number(data.speed)||45;segmentElapsed=0;}
  else {msg=data.message||"";speed=Math.max(10,Math.min(300,Number(data.speed)||45));segmentElapsed=clamped;}
  const chars=Math.min(msg.length,Math.floor(segmentElapsed*1000/speed));
- $("viewText").textContent=msg.slice(0,chars);
+ const fullyTyped=msg.length>0&&chars>=msg.length;
+ const holdAfterTyping=2;
+ $("viewText").textContent=fullyTyped&&segmentElapsed>(msg.length*speed/1000)+holdAfterTyping?"":msg.slice(0,chars);
  $("progress").style.width=(clamped/dur*100)+"%";
  $("timeLabel").textContent=`${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")} / ${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}`;
  applyEventsAt(clamped);
