@@ -120,6 +120,7 @@ let data=loadData(), run=null, frame=null, startAt=0, elapsedBeforePause=0, paus
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function loadData(){try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);return {...clone(DEFAULT_DATA),...p,events:Array.isArray(p.events)?p.events:clone(DEFAULT_DATA.events)}}}catch(e){}return clone(DEFAULT_DATA)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+function downloadJSON(payload,name){const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 const MEDIA_DB="passcodeLocalMedia_v1";
 function openMediaDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MEDIA_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("files"))req.result.createObjectStore("files")};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveLocalMedia(id,file){const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").put(file,id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}})}
