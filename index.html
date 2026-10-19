@@ -159,7 +159,7 @@ function renderEditor(){
 function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");activeAudioUrl="";currentEvent=-1}
 function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");$("progress").style.width="0%";$("timeLabel").textContent="00:00 / 00:00";startAt=performance.now();elapsedBeforePause=0;paused=false;$("playPause").textContent="Tạm dừng";frame=requestAnimationFrame(tick)}
 function applyEventsAt(seconds){
- let chosen=-1;for(let i=0;i<data.events.length;i++){if(Number(data.events[i].time)<=seconds&&data.events[i].type!=="message")chosen=i}
+ let chosen=-1,latestTime=-Infinity;for(let i=0;i<data.events.length;i++){const eventTime=Number(data.events[i].time);if(eventTime<=seconds&&data.events[i].type!=="message"&&eventTime>=latestTime){chosen=i;latestTime=eventTime}}
  if(chosen===currentEvent)return;currentEvent=chosen;
  const v=$("visualMedia"),a=$("ambientAudio");v.pause();v.style.opacity=0;
  if(chosen<0){$("viewCaption").textContent="";return}
