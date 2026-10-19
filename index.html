@@ -26,6 +26,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
 .cursor{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-.15em;margin-left:3px;animation:blink .8s infinite}@keyframes blink{50%{opacity:0}}
 .timeline{height:4px;border-radius:9px;background:#343149;margin:22px 0 10px;overflow:hidden}.timeline div{height:100%;width:0;background:var(--accent)}
 .playerControls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.playerControls button{flex:1}
+.tiktokWrap{width:min(100%,325px);aspect-ratio:9/16;margin:14px auto;border:1px solid #37334f;border-radius:12px;overflow:hidden;background:#000}.tiktokWrap iframe{display:block;width:100%;height:100%;border:0}.externalLink{display:block;text-align:center;color:#ded5ff;font-size:13px;margin:8px auto;overflow-wrap:anywhere}
 .editorEvent{border:1px solid #3b3854;border-radius:13px;padding:14px;margin:10px 0;background:#141629}
 .eventTop{display:flex;align-items:center;justify-content:space-between;gap:8px}.eventTop strong{font-size:13px}
 .tag{font-size:11px;border-radius:99px;background:#292441;padding:4px 8px;color:#ded5ff}
@@ -51,7 +52,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
   <div id="visualLayer"></div><video id="visualMedia" playsinline muted loop></video>
   <div class="viewerInner">
    <h2 id="viewTitle"></h2><div><span id="viewText"></span><span id="cursor" class="cursor"></span></div>
-   <p id="viewCaption"></p><audio id="ambientAudio" class="hidden" controls loop style="width:100%;margin-top:12px"></audio>
+   <p id="viewCaption"></p><div id="tiktokWrap" class="tiktokWrap hidden"><iframe id="tiktokFrame" title="Video TikTok" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a id="tiktokOpen" class="externalLink hidden" target="_blank" rel="noopener noreferrer">Mở video trên TikTok</a><audio id="ambientAudio" class="hidden" controls loop style="width:100%;margin-top:12px"></audio>
    <div class="timeline"><div id="progress"></div></div>
    <div id="timeLabel" class="note"></div>
   </div>
@@ -131,22 +132,22 @@ function renderEditor(){
   const card=document.createElement("div");card.className="editorEvent";
   const top=document.createElement("div");top.className="eventTop";
   const title=document.createElement("strong");title.textContent=`Sự kiện ${i+1}`;
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=({message:"Thông điệp",audio:"Âm thanh",video:"Video nền",background:"Hình nền",caption:"Chú thích"})[ev.type]||ev.type;top.append(title,tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({message:"Thông điệp",audio:"Âm thanh",video:"Video nền",tiktok:"Video TikTok",background:"Hình nền",caption:"Chú thích"})[ev.type]||ev.type;top.append(title,tag);
   const grid=document.createElement("div");grid.className="eventGrid";
   const timeWrap=document.createElement("div"), timeLabel=document.createElement("label");timeLabel.textContent="Bắt đầu tại (giây)";
   const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>ev.time=Math.max(0,Number(time.value)||0));timeWrap.append(timeLabel,time);
   const typeWrap=document.createElement("div"), typeLabel=document.createElement("label");typeLabel.textContent="Loại sự kiện";
-  const type=document.createElement("select");[["message","Thông điệp"],["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";if(ev.type==="message"){ev.text=ev.text||"";ev.speed=Number(ev.speed)||45;}renderEditor()});typeWrap.append(typeLabel,type);
+  const type=document.createElement("select");[["message","Thông điệp"],["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["tiktok","Video TikTok"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";if(ev.type==="message"){ev.text=ev.text||"";ev.speed=Number(ev.speed)||45;}renderEditor()});typeWrap.append(typeLabel,type);
   grid.append(timeWrap,typeWrap);
   const messageLabel=document.createElement("label");messageLabel.textContent="Nội dung đoạn thông điệp";
   const messageText=document.createElement("textarea");messageText.rows=4;messageText.maxLength=10000;messageText.placeholder="Viết riêng đoạn này…";messageText.value=ev.text||"";messageText.addEventListener("input",()=>ev.text=messageText.value);
   const speedWrap=document.createElement("div"), speedLabel=document.createElement("label");speedLabel.textContent="Độ trễ mỗi ký tự (ms) — nhỏ = nhanh";
   const speedInput=document.createElement("input");speedInput.type="number";speedInput.min=10;speedInput.max=300;speedInput.step=5;speedInput.value=ev.speed||45;speedInput.addEventListener("input",()=>ev.speed=Math.max(10,Math.min(300,Number(speedInput.value)||45)));speedWrap.append(speedLabel,speedInput);
-  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":ev.type==="message"?"Không cần tệp cho mốc thông điệp":"Chọn từ album/thiết bị";
-  const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption"||ev.type==="message";
-  const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.type==="message"?"Mốc này chỉ hiển thị chữ.":ev.localMediaMissing?"Không tìm thấy tệp đã lưu. Hãy chọn lại tệp trên thiết bị này.":ev.localMediaId?"Đã lưu trên thiết bị/trình duyệt này; không dùng chung qua link.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
+  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":ev.type==="message"?"Không cần tệp cho mốc thông điệp":ev.type==="tiktok"?"Dán liên kết video TikTok":"Chọn từ album/thiết bị";
+  const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption"||ev.type==="message"||ev.type==="tiktok";
+  const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.type==="message"?"Mốc này chỉ hiển thị chữ.":ev.type==="tiktok"?"TikTok dùng liên kết video công khai; không cần tải tệp về.":ev.localMediaMissing?"Không tìm thấy tệp đã lưu. Hãy chọn lại tệp trên thiết bị này.":ev.localMediaId?"Đã lưu trên thiết bị/trình duyệt này; không dùng chung qua link.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
   file.addEventListener("change",async()=>{const selected=file.files&&file.files[0];if(!selected)return;try{const id=ev.localMediaId||("media_"+Date.now()+"_"+Math.random().toString(36).slice(2));await saveLocalMedia(id,selected);ev.localMediaId=id;ev.url=URL.createObjectURL(selected);fileNote.textContent="Đã chọn: "+selected.name+" (lưu trên thiết bị này)";persist();}catch(err){fileNote.textContent="Không lưu được tệp. Hãy thử tệp nhỏ hơn hoặc kiểm tra bộ nhớ trình duyệt.";}});
-  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"Hoặc URL ảnh trực tiếp":ev.type==="audio"?"Hoặc URL MP3 trực tiếp":ev.type==="video"?"Hoặc URL MP4 trực tiếp":"URL media trực tiếp";url.value=ev.localMediaId?"":(ev.url||"");url.disabled=ev.type==="caption"||ev.type==="message";url.addEventListener("input",()=>{ev.url=url.value;ev.localMediaId="";fileNote.textContent="Đang dùng URL trực tiếp.";});
+  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="tiktok"?"https://www.tiktok.com/@tenkenh/video/123456789…":ev.type==="background"?"Hoặc URL ảnh trực tiếp":ev.type==="audio"?"Hoặc URL MP3 trực tiếp":ev.type==="video"?"Hoặc URL MP4 trực tiếp":"URL media trực tiếp";url.value=ev.localMediaId?"":(ev.url||"");url.disabled=ev.type==="caption"||ev.type==="message";url.addEventListener("input",()=>{ev.url=url.value;ev.localMediaId="";fileNote.textContent="Đang dùng URL trực tiếp.";});
   const capLabel=document.createElement("label");capLabel.textContent="Chú thích tại mốc này (tùy chọn)";
   const cap=document.createElement("input");cap.type="text";cap.maxLength=300;cap.placeholder="Một câu ngắn hiện ở thời điểm này…";cap.value=ev.caption||"";cap.addEventListener("input",()=>ev.caption=cap.value);
   const actions=document.createElement("div");actions.className="row";actions.style.marginTop="10px";
@@ -156,12 +157,13 @@ function renderEditor(){
   actions.append(up,down,del);card.append(top,grid);if(ev.type==="message"){card.append(messageLabel,messageText,speedWrap)}card.append(urlLabel,file,fileNote,url,capLabel,cap,actions);list.append(card);
  });
 }
-function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");activeAudioUrl="";currentEvent=-1}
+function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");$("tiktokFrame").removeAttribute("src");$("tiktokWrap").classList.add("hidden");$("tiktokOpen").classList.add("hidden");activeAudioUrl="";currentEvent=-1}
 function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");$("progress").style.width="0%";$("timeLabel").textContent="00:00 / 00:00";startAt=performance.now();elapsedBeforePause=0;paused=false;$("playPause").textContent="Tạm dừng";frame=requestAnimationFrame(tick)}
+function tiktokVideoId(raw){try{const u=new URL(raw);if(!/(^|\.)tiktok\.com$/i.test(u.hostname))return "";const m=u.pathname.match(/\/video\/(\d+)/)||u.pathname.match(/\/player\/v1\/(\d+)/);return m?m[1]:""}catch(e){return ""}}
 function applyEventsAt(seconds){
  let chosen=-1,latestTime=-Infinity;for(let i=0;i<data.events.length;i++){const eventTime=Number(data.events[i].time);if(eventTime<=seconds&&data.events[i].type!=="message"&&eventTime>=latestTime){chosen=i;latestTime=eventTime}}
  if(chosen===currentEvent)return;currentEvent=chosen;
- const v=$("visualMedia"),a=$("ambientAudio");v.pause();v.style.opacity=0;
+ const v=$("visualMedia"),a=$("ambientAudio");v.pause();v.style.opacity=0;$("tiktokWrap").classList.add("hidden");$("tiktokFrame").removeAttribute("src");$("tiktokOpen").classList.add("hidden");
  if(chosen<0){$("viewCaption").textContent="";return}
  const ev=data.events[chosen];$("viewCaption").textContent=ev.caption||"";
  if(ev.type==="background"){
@@ -169,6 +171,10 @@ function applyEventsAt(seconds){
   if(ev.url){$("visualLayer").style.backgroundImage=`linear-gradient(0deg,#080912c9,#08091255),url("${ev.url.replace(/"/g,"%22")}")`; $("visualLayer").style.backgroundSize="cover";$("visualLayer").style.backgroundPosition="center"}
  }else if(ev.type==="video"&&ev.url){
   v.src=ev.url;v.muted=true;v.loop=true;v.style.opacity=1;v.play().catch(()=>{ $("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Video đang chờ thao tác phát của trình duyệt."; });
+ }else if(ev.type==="tiktok"&&ev.url){
+  const id=tiktokVideoId(ev.url);
+  if(id){$("tiktokFrame").src="https://www.tiktok.com/player/v1/"+id+"?controls=1&description=1&music_info=1&loop=1";$("tiktokWrap").classList.remove("hidden");$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Nếu video không phát, mở trên TikTok";$("tiktokOpen").classList.remove("hidden");if(ev.caption) $("viewCaption").textContent=ev.caption;}
+  else{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Liên kết TikTok chưa đúng. Hãy dán URL đầy đủ có /video/ và mã số video.";$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Thử mở liên kết TikTok";$("tiktokOpen").classList.remove("hidden");}
  }else if(ev.type==="audio"&&ev.url){
   if(activeAudioUrl!==ev.url){a.pause();a.src=ev.url;a.loop=true;activeAudioUrl=ev.url;a.classList.remove("hidden");a.load();a.play().catch(()=>{ $("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Nhấn nút phát trên thanh âm thanh để nghe."; })}
  }else if(ev.type==="caption"){}
