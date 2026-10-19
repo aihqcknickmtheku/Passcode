@@ -20,11 +20,12 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
 #visualLayer{position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%);background-size:cover;background-position:center;transition:opacity .5s}
 #visualLayer:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080912e8,#08091270 65%,#080912a0)}
 #visualMedia{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:0;transition:opacity .4s;pointer-events:none}
-.viewerInner{min-height:72vh;padding:clamp(20px,5vw,48px);display:flex;flex-direction:column;justify-content:center}
+.viewerInner{min-height:72vh;padding:clamp(20px,5vw,48px);padding-bottom:68px;display:flex;flex-direction:column;justify-content:center;position:relative}
 #viewTitle{font-size:clamp(23px,4vw,35px);margin:0 0 15px}#viewText{font-size:clamp(20px,3.5vw,29px);line-height:1.9;white-space:pre-wrap;text-shadow:0 2px 18px #000;min-height:2em}
 #viewCaption{font-size:14px;min-height:1.4em;color:#d2cce8;text-shadow:0 2px 12px #000}
 .cursor{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-.15em;margin-left:3px;animation:blink .8s infinite}@keyframes blink{50%{opacity:0}}
 .timeline{height:4px;border-radius:9px;background:#343149;margin:22px 0 10px;overflow:hidden}.timeline div{height:100%;width:0;background:var(--accent)}
+#timeLabel{position:absolute;left:clamp(20px,5vw,48px);right:clamp(20px,5vw,48px);bottom:14px;text-align:center;padding:5px 10px;border-radius:8px;background:#080912c9;backdrop-filter:blur(6px);z-index:2;pointer-events:none}
 .playerControls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.playerControls button{flex:1}
 .tiktokWrap{width:min(100%,325px);aspect-ratio:9/16;margin:14px auto;border:1px solid #37334f;border-radius:12px;overflow:hidden;background:#000}.tiktokWrap iframe{display:block;width:100%;height:100%;border:0}.externalLink{display:block;text-align:center;color:#ded5ff;font-size:13px;margin:8px auto;overflow-wrap:anywhere}
 .editorEvent{border:1px solid #3b3854;border-radius:13px;padding:14px;margin:10px 0;background:#141629}
@@ -57,7 +58,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
    <div id="timeLabel" class="note"></div>
   </div>
  </div>
- <div class="playerControls"><button class="secondary" id="playPause">Tạm dừng</button><button class="secondary" id="enableSound">Bật tiếng</button><button class="primary" id="restart">Phát lại từ đầu</button><button class="secondary" id="exitViewer">Thoát</button></div>
+ <div class="playerControls"><button class="secondary" id="playPause">Tạm dừng</button><button class="secondary" id="enableSound">Bật tiếng</button><button class="primary" id="restart">Phát lại từ đầu</button><button class="secondary" id="backToEditor" hidden>Quay lại chỉnh sửa</button><button class="secondary" id="exitViewer">Thoát</button></div>
  <p class="note">Âm thanh/video có thể bị trình duyệt chặn tự phát. Nếu vậy, hãy nhấn phát trên trình điều khiển.</p>
 </section>
 
@@ -199,15 +200,16 @@ function tick(){
 }
 function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
 function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
 $("addEvent").onclick=()=>{collect();const messages=data.events.filter(ev=>ev.type==="message").sort((a,b)=>Number(a.time)-Number(b.time));const time=messages.length?Math.min(data.duration-1,Number(messages[messages.length-1].time)+20):0;data.events.push({time,type:"message",text:"",speed:45,url:"",caption:""});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được." : "Không thể lưu trong trình duyệt này."};
-$("preview").onclick=()=>{collect();persist();show("viewerScreen");setupViewer()};
+$("preview").onclick=()=>{collect();persist();sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=false;show("viewerScreen");setupViewer()};
+$("backToEditor").onclick=()=>{clearMedia();collect();renderEditor();show("editorScreen")};
 $("playPause").onclick=()=>{if(!paused&&$("progress").style.width==="100%") {setupViewer(); return;} if(!paused){elapsedBeforePause+=(performance.now()-startAt)/1000;paused=true;if(frame)cancelAnimationFrame(frame);$("playPause").textContent="Tiếp tục";} else {paused=false;startAt=performance.now();frame=requestAnimationFrame(tick);$("playPause").textContent="Tạm dừng";}};
 $("restart").onclick=()=>setupViewer();
 $("enableSound").onclick=async()=>{const v=$("visualMedia"),a=$("ambientAudio");v.muted=false;let started=false;try{if(v.src&&v.paused){await v.play();started=true}else if(v.src){started=true}}catch(e){}try{if(a.src){await a.play();started=true}}catch(e){}$("viewCaption").textContent=started?"Đã bật tiếng. Nếu chưa nghe, kiểm tra âm lượng thiết bị và tệp media.":"Chưa có media âm thanh tại mốc hiện tại. Chờ đến mốc âm thanh hoặc nhấn phát trên thanh điều khiển.";};
-$("exitViewer").onclick=()=>{clearMedia();show("login");$("pass").value=""};
-$("logout").onclick=()=>{show("login");$("pass").value="";$("editorStatus").textContent=""};
+$("exitViewer").onclick=()=>{clearMedia();if(sessionStorage.getItem("passcodeEditorSession")==="1"){show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
+$("logout").onclick=()=>{sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;show("login");$("pass").value="";$("editorStatus").textContent=""};
 </script>
 </body>
 </html>
