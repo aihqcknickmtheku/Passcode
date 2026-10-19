@@ -183,8 +183,10 @@ function applyEventsAt(seconds){
   const id=tiktokVideoId(ev.url);
   if(id){$("tiktokFrame").src="https://www.tiktok.com/player/v1/"+id+"?controls=1&description=1&music_info=1&loop=1";$("tiktokWrap").classList.remove("hidden");$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Nếu video không phát, mở trên TikTok";$("tiktokOpen").classList.remove("hidden");if(ev.caption) $("viewCaption").textContent=ev.caption;}
   else{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Liên kết TikTok chưa đúng. Hãy dán URL đầy đủ có /video/ và mã số video.";$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Thử mở liên kết TikTok";$("tiktokOpen").classList.remove("hidden");}
- }else if(ev.type==="audio"&&ev.url){
-  if(activeAudioUrl!==ev.url){a.pause();a.onloadedmetadata=()=>{if(Number.isFinite(a.duration)&&a.duration>0){ev.endAt=Number(ev.time)+(Number(ev.delay)||0)+a.duration;persist();}};a.src=ev.url;a.loop=false;activeAudioUrl=ev.url;a.classList.remove("hidden");a.load();a.play().catch(()=>{ $("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Nhấn nút phát trên thanh âm thanh để nghe."; })}
+ }else if(ev.type==="audio"&&ev.url"){
+  a.classList.remove("hidden");a.loop=false;
+  if(activeAudioUrl!==ev.url){a.pause();a.onloadedmetadata=()=>{if(Number.isFinite(a.duration)&&a.duration>0){ev.endAt=Number(ev.time)+(Number(ev.delay)||0)+a.duration;persist();}};a.src=ev.url;activeAudioUrl=ev.url;a.load();}
+  a.play().catch(()=>{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Nếu âm thanh chưa tự phát, nhấn Play trên thanh âm thanh bên dưới.";});
  }else if(ev.type==="caption"){}
 }
 function tick(){
@@ -218,7 +220,7 @@ $("playPause").onclick=()=>{if(!paused&&Number($("seekBar").value)>=1000) {setup
 $("restart").onclick=()=>setupViewer();
 $("toggleSeek").onclick=()=>{const hidden=$("seekControls").classList.toggle("hidden");$("toggleSeek").textContent=hidden?"Hiện thanh tua":"Ẩn thanh tua";};
 $("seekBar").addEventListener("change",()=>{const dur=Math.max(10,data.duration);elapsedBeforePause=(Number($("seekBar").value)/1000)*dur;startAt=performance.now();currentEvent=-1;applyEventsAt(elapsedBeforePause);if(!paused){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);}else{$("timeLabel").textContent=`${Math.floor(elapsedBeforePause/60).toString().padStart(2,"0")}:${Math.floor(elapsedBeforePause%60).toString().padStart(2,"0")} / ${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}`;}});
-$("enableSound").onclick=async()=>{const v=$("visualMedia"),a=$("ambientAudio");v.muted=false;try{if(v.src&&v.paused)await v.play();}catch(e){}try{if(a.src&&a.paused)await a.play();}catch(e){};};
+$("enableSound").onclick=async()=>{const v=$("visualMedia"),a=$("ambientAudio");v.muted=false;try{if(v.src&&v.paused)await v.play();}catch(e){}try{if(a.src&&a.paused){a.muted=false;await a.play();}}catch(e){$("viewCaption").textContent="Hãy nhấn Play trực tiếp trên thanh âm thanh.";}};
 $("exitViewer").onclick=()=>{clearMedia();if(sessionStorage.getItem("passcodeEditorSession")==="1"){show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 $("logout").onclick=()=>{sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;show("login");$("pass").value="";$("editorStatus").textContent=""};
 </script>
