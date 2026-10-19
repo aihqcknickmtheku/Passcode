@@ -7,15 +7,14 @@
 <title>Secret Message — Timeline Studio</title>
 <style>
 :root{color-scheme:dark;--bg:#090a14;--panel:#141629;--panel2:#0d1020;--accent:#c2aaff;--text:#f4f0ff;--muted:#a7abc4;--line:#37334f}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#282344 0,var(--bg) 65%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);padding:18px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#282344 0,var(--bg) 65%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text)}
 .app{width:min(100%,1000px);margin:auto;border:1px solid var(--line);border-radius:24px;background:#111425f5;overflow:hidden;box-shadow:0 25px 90px #0008}
-section{padding:clamp(20px,4vw,38px)}.hidden{display:none!important}.orb{height:50px;width:50px;display:grid;place-items:center;border-radius:16px;background:#292441;color:#e2d7ff;font-size:25px;margin-bottom:20px}
-h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.6px;margin:0 0 10px}h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:12px 0 6px}p{color:var(--muted);line-height:1.65}
+section{padding:clamp(20px,4vw,38px)}.hidden{display:none!important}.orb{height:50px;width:50px;display:grid;place-items:center;border-radius:16px;background:#292441;color:#e2d7ff;font-size:25px;margin:0 auto 16px}
+main h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.6px;margin:0 0 10px}h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:12px 0 6px}p{color:var(--muted);line-height:1.65}
 label{display:block;font-size:12px;color:#d6d1eb;margin:12px 0 6px}
 input,textarea,select{width:100%;padding:11px 12px;border:1px solid #494663;border-radius:10px;background:#0a0d19;color:var(--text);font:inherit;outline:none}
 textarea{min-height:95px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent)}
-button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:inherit;font-weight:650;cursor:pointer}.primary{background:var(--accent);color:#171326}.secondary{background:#211f35;color:#e4dfff;border-color:#494361}.danger{background:#3a202f;color:#ffdbe4;border-color:#674052}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}.badge{display:inline-block;padding:5px 9px;border-radius:99px;background:#292441;color:#ded5ff;font-size:11px;letter-spacing:.1em;margin-bottom:14px}
+button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:inherit;font-weight:650;cursor:pointer}.primary{background:var(--accent);color:#171326}.secondary{background:#211f35;color:var(--text)}.danger{background:#3f1b2d;color:#ffd5df}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}.badge{display:inline-block;padding:5px 9px;border-radius:99px;background:#292441;color:#ded5ff;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .note{font-size:12px;color:#858eae}.status{font-size:13px;color:#ffb6c4;min-height:20px;margin-top:8px}.panel{border:1px solid var(--line);border-radius:15px;padding:17px;background:var(--panel2);margin:16px 0}
 .viewer{position:relative;min-height:72vh;overflow:hidden;background:#070811;border-radius:18px;border:1px solid #343149;isolation:isolate}
 #visualLayer{position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%);background-size:cover;background-position:center;transition:opacity .5s}
@@ -73,7 +72,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
    <div><label for="typingSpeed">Độ trễ chuyển động chữ (ms, tùy chọn)</label><input id="typingSpeed" type="number" min="10" max="300" disabled></div>
   </div>
   <label for="fullMessage">Thông điệp xuyên suốt</label><textarea id="fullMessage" rows="8" placeholder="Viết toàn bộ thông điệp ở đây…"></textarea>
-  <p class="note">Đây là một dòng thời gian liên tục, không phải các slide tách biệt. Chữ tự chạy theo tốc độ đã chọn; video/âm thanh xuất hiện theo mốc thời gian bạn đặt.</p>
+  <p class="note">Đây là một dòng thời gian liên tục, không phải các slide tách biệt. Chữ tự chạy theo tốc độ đã chọn; video/âm thanh xuất hiện theo mốc thời gian.</p>
  </div>
  <div class="panel">
   <h2>Media theo mốc thời gian</h2>
@@ -87,13 +86,13 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
   <button class="danger" id="logout" type="button">Đăng xuất</button>
  </div>
  <div id="editorStatus" class="note"></div>
- <p class="note">Bản mẫu này lưu cấu hình trong trình duyệt hiện tại. Mã quản trị trong HTML không phải bảo mật thực sự; muốn người khác xem cùng nội dung đã cập nhật, cần backend hoặc CMS.</p>
+ <p class="note">Bản mẫu này lưu cấu hình trong trình duyệt hiện tại. Mã quản trị trong HTML không phải bảo mật thực sự; muốn người khác xem cùng nội dung đã lưu, hãy chia sẻ file hoặc quản lý cấu hình ở nơi khác.</p>
 </section>
 </main>
 <script>
 /* ============== CẤU HÌNH CHỦ WEB ============== */
 const VIEWER_PASSCODE = "MOC-7429";
-const EDITOR_PASSCODE = "EDIT-5831";
+const EDITOR_PASSCODE = "5678";
 const ALLOW_NEAR_VIEWER_PASS = true;
 const MAX_EDIT_DISTANCE = 1;
 
@@ -102,7 +101,7 @@ const DEFAULT_DATA = {
  intro:"Hãy dành thời gian để cảm nhận từng khoảnh khắc.",
  duration:120,
  speed:45,
- message:"Có những điều không thể nói hết trong một lần.\\n\\nMình muốn bạn đọc chậm lại, để mỗi câu có thời gian ở lại lâu hơn.\\n\\nĐôi khi, một âm thanh hay một khung hình có thể nói thay những điều lời nói chưa làm được.\\n\\nVà đây là điều mình thật sự muốn gửi đến bạn.",
+ message:"Có những điều không thể nói hết trong một lần.\\n\\nMình muốn bạn đọc chậm lại, để mỗi câu có thời gian ở lại lâu hơn.\\n\\nĐôi khi, một âm thanh, một khoảnh khắc, hay một hình ảnh cũng đủ để làm bạn nhớ lâu hơn.",
  events:[
   {time:8,type:"background",url:"",caption:""},
   {time:25,type:"audio",url:"",caption:"Một giai điệu cho khoảnh khắc này."},
@@ -117,9 +116,9 @@ let data=loadData(), run=null, frame=null, startAt=0, elapsedBeforePause=0, paus
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function loadData(){try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);return {...clone(DEFAULT_DATA),...p,events:Array.isArray(p.events)?p.events:clone(DEFAULT_DATA.events)}}}catch(e){}return clone(DEFAULT_DATA)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
-function dist(a,b){a=a.trim().toLowerCase();b=b.trim().toLowerCase();const r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const o=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=o}}return r[b.length]}
+function dist(a,b){a=a.trim().toLowerCase();b=b.trim().toLowerCase();const r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const cost=a.charAt(i-1)===b.charAt(j-1)?0:1;const min=Math.min(r[j]+1,r[j-1]+1,r[j-1]+cost);r[j]=min}}return r[b.length]}
 function show(id){["login","viewerScreen","editorScreen"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
-function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.duration=Math.max(10,Math.min(7200,Number($("totalDuration").value)||120));data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||45));data.message=$("fullMessage").value;data.events.sort((a,b)=>a.time-b.time)}
+function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.duration=Math.max(10,Math.min(7200,Number($("totalDuration").value)||120));data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||45));data.message=$("fullMessage").value.trim()||DEFAULT_DATA.message;}
 function renderEditor(){
  $("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;$("fullMessage").value=data.message;
  const list=$("eventList");list.replaceChildren();
@@ -132,10 +131,10 @@ function renderEditor(){
   const timeWrap=document.createElement("div"), timeLabel=document.createElement("label");timeLabel.textContent="Bắt đầu tại (giây)";
   const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>ev.time=Math.max(0,Number(time.value)||0));timeWrap.append(timeLabel,time);
   const typeWrap=document.createElement("div"), typeLabel=document.createElement("label");typeLabel.textContent="Loại sự kiện";
-  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;type.append(o)});type.value=ev.type;type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});typeWrap.append(typeLabel,type);grid.append(timeWrap,typeWrap);
-  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần URL": "URL media (ảnh / MP3 / MP4 trực tiếp)";
-  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"https://.../background.jpg":ev.type==="audio"?"https://.../music.mp3":ev.type==="video"?"https://.../video.mp4":"";
-  url.value=ev.url||"";url.disabled=ev.type==="caption";url.addEventListener("input",()=>ev.url=url.value);
+  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});typeWrap.append(typeLabel,type);
+  grid.append(timeWrap,typeWrap);
+  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần URL":"URL media (ảnh / MP3 / MP4 trực tiếp)";
+  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"https://.../background.jpg":ev.type==="audio"?"https://.../music.mp3":"https://.../video.mp4";url.value=ev.url||"";url.disabled=ev.type==="caption";url.addEventListener("input",()=>ev.url=url.value);
   const capLabel=document.createElement("label");capLabel.textContent="Chú thích tại mốc này (tùy chọn)";
   const cap=document.createElement("input");cap.type="text";cap.maxLength=300;cap.placeholder="Một câu ngắn hiện ở thời điểm này…";cap.value=ev.caption||"";cap.addEventListener("input",()=>ev.caption=cap.value);
   const actions=document.createElement("div");actions.className="row";actions.style.marginTop="10px";
@@ -145,8 +144,8 @@ function renderEditor(){
   actions.append(up,down,del);card.append(top,grid,urlLabel,url,capLabel,cap,actions);list.append(card);
  });
 }
-function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.load();a.load();v.style.opacity=0;$("visualLayer").style.backgroundImage="";$("visualLayer").style.background="radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%)";$("viewCaption").textContent="";activeAudioUrl="";activeVideoUrl=""}
-function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");elapsedBeforePause=0;paused=false;currentEvent=-1;$("playPause").textContent="Tạm dừng";startAt=performance.now();tick()}
+function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");activeAudioUrl="";currentEvent=-1}
+function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");$("progress").style.width="0%";$("timeLabel").textContent="00:00 / 00:00";startAt=performance.now();elapsedBeforePause=0;paused=false;$("playPause").textContent="Tạm dừng";frame=requestAnimationFrame(tick)}
 function applyEventsAt(seconds){
  let chosen=-1;for(let i=0;i<data.events.length;i++){if(data.events[i].time<=seconds)chosen=i;else break}
  if(chosen===currentEvent)return;currentEvent=chosen;
@@ -154,12 +153,12 @@ function applyEventsAt(seconds){
  if(chosen<0){$("viewCaption").textContent="";return}
  const ev=data.events[chosen];$("viewCaption").textContent=ev.caption||"";
  if(ev.type==="background"){
-   v.removeAttribute("src");v.load();$("visualLayer").style.background="linear-gradient(0deg,#080912d8,#08091260),radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%)";
-   if(ev.url){$("visualLayer").style.backgroundImage=`linear-gradient(0deg,#080912c9,#08091255),url("${ev.url.replace(/"/g,"%22")}")`; $("visualLayer").style.backgroundSize="cover";$("visualLayer").style.backgroundPosition="center"}
+  v.removeAttribute("src");v.load();$("visualLayer").style.background="linear-gradient(0deg,#080912d8,#08091260),radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%)";
+  if(ev.url){$("visualLayer").style.backgroundImage=`linear-gradient(0deg,#080912c9,#08091255),url("${ev.url.replace(/"/g,"%22")}")`; $("visualLayer").style.backgroundSize="cover";$("visualLayer").style.backgroundPosition="center"}
  }else if(ev.type==="video"&&ev.url){
-   v.src=ev.url;v.muted=true;v.loop=true;v.style.opacity=1;v.play().catch(()=>{});
+  v.src=ev.url;v.muted=true;v.loop=true;v.style.opacity=1;v.play().catch(()=>{});
  }else if(ev.type==="audio"&&ev.url){
-   if(activeAudioUrl!==ev.url){a.pause();a.src=ev.url;a.loop=true;activeAudioUrl=ev.url;a.classList.remove("hidden");a.play().catch(()=>{})}
+  if(activeAudioUrl!==ev.url){a.pause();a.src=ev.url;a.loop=true;activeAudioUrl=ev.url;a.classList.remove("hidden");a.play().catch(()=>{})}
  }else if(ev.type==="caption"){}
 }
 function tick(){
@@ -176,11 +175,11 @@ function tick(){
 }
 function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
 function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){$("loginStatus").textContent="";data=loadData();show("editorScreen");renderEditor();return}if(p.toLowerCase()===VIEWER_PASSCODE.toLowerCase()||(ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE)){$("loginStatus").textContent="";data=loadData();show("viewerScreen");setupViewer();return}$("loginStatus").textContent="Passcode chưa đúng."});
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){$("loginStatus").textContent="";data=loadData();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){$("loginStatus").textContent="";show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
 $("addEvent").onclick=()=>{collect();data.events.push({time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"video",url:"",caption:""});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
-$("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được.":"Không thể lưu bộ nhớ trình duyệt."};
+$("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được." : "Không thể lưu trong trình duyệt này."};
 $("preview").onclick=()=>{collect();persist();show("viewerScreen");setupViewer()};
-$("playPause").onclick=()=>{if(!paused&&$("progress").style.width==="100%"){setupViewer();return}if(!paused){elapsedBeforePause+=(performance.now()-startAt)/1000;paused=true;if(frame)cancelAnimationFrame(frame);frame=null;$("playPause").textContent="Tiếp tục";$("visualMedia").pause();$("ambientAudio").pause()}else{paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick();const ev=data.events[currentEvent];if(ev?.type==="audio")$("ambientAudio").play().catch(()=>{});if(ev?.type==="video")$("visualMedia").play().catch(()=>{})}};
+$("playPause").onclick=()=>{if(!paused&&$("progress").style.width==="100%") {setupViewer(); return;} if(!paused){elapsedBeforePause+=(performance.now()-startAt)/1000;paused=true;if(frame)cancelAnimationFrame(frame);$("playPause").textContent="Tiếp tục";} else {paused=false;startAt=performance.now();frame=requestAnimationFrame(tick);$("playPause").textContent="Tạm dừng";}};
 $("restart").onclick=()=>setupViewer();
 $("exitViewer").onclick=()=>{clearMedia();show("login");$("pass").value=""};
 $("logout").onclick=()=>{show("login");$("pass").value="";$("editorStatus").textContent=""};
