@@ -136,10 +136,14 @@ function renderEditor(){
   const tag=document.createElement("span");tag.className="tag";tag.textContent=({message:"Thông điệp",audio:"Âm thanh",video:"Video nền",tiktok:"Video TikTok",background:"Hình nền",caption:"Chú thích"})[ev.type]||ev.type;top.append(title,tag);
   const grid=document.createElement("div");grid.className="eventGrid";
   const timeWrap=document.createElement("div"), timeLabel=document.createElement("label");timeLabel.textContent="Bắt đầu tại (giây)";
-  const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>ev.time=Math.max(0,Number(time.value)||0));timeWrap.append(timeLabel,time);
+  const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>{ev.time=Math.max(0,Number(time.value)||0);});timeWrap.append(timeLabel,time);
+  const endWrap=document.createElement("div"),endLabel=document.createElement("label");endLabel.textContent="Kết thúc tại (giây, để trống = không tự kết thúc)";
+  const endTime=document.createElement("input");endTime.type="number";endTime.min=0;endTime.max=data.duration;endTime.placeholder="Tự điền khi thêm sự kiện sau";endTime.value=ev.endAt??"";endTime.addEventListener("input",()=>ev.endAt=endTime.value===""?null:Math.max(0,Number(endTime.value)||0));endWrap.append(endLabel,endTime);
+  const delayWrap=document.createElement("div"),delayLabel=document.createElement("label");delayLabel.textContent="Độ trễ phát (giây)";
+  const delay=document.createElement("input");delay.type="number";delay.min=0;delay.max=3600;delay.step=0.5;delay.value=ev.delay||0;delay.addEventListener("input",()=>ev.delay=Math.max(0,Math.min(3600,Number(delay.value)||0)));delayWrap.append(delayLabel,delay);
   const typeWrap=document.createElement("div"), typeLabel=document.createElement("label");typeLabel.textContent="Loại sự kiện";
   const type=document.createElement("select");[["message","Thông điệp"],["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["tiktok","Video TikTok"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";if(ev.type==="message"){ev.text=ev.text||"";ev.speed=Number(ev.speed)||45;}renderEditor()});typeWrap.append(typeLabel,type);
-  grid.append(timeWrap,typeWrap);
+  grid.append(timeWrap,endWrap,delayWrap,typeWrap);
   const messageLabel=document.createElement("label");messageLabel.textContent="Nội dung đoạn thông điệp";
   const messageText=document.createElement("textarea");messageText.rows=4;messageText.maxLength=10000;messageText.placeholder="Viết riêng đoạn này…";messageText.value=ev.text||"";messageText.addEventListener("input",()=>ev.text=messageText.value);
   const speedWrap=document.createElement("div"), speedLabel=document.createElement("label");speedLabel.textContent="Độ trễ mỗi ký tự (ms) — nhỏ = nhanh";
@@ -162,7 +166,7 @@ function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimat
 function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");$("progress").style.width="0%";$("timeLabel").textContent="00:00 / 00:00";startAt=performance.now();elapsedBeforePause=0;paused=false;$("playPause").textContent="Tạm dừng";frame=requestAnimationFrame(tick)}
 function tiktokVideoId(raw){try{const u=new URL(raw);if(!/(^|\.)tiktok\.com$/i.test(u.hostname))return "";const m=u.pathname.match(/\/video\/(\d+)/)||u.pathname.match(/\/player\/v1\/(\d+)/);return m?m[1]:""}catch(e){return ""}}
 function applyEventsAt(seconds){
- let chosen=-1,latestTime=-Infinity;for(let i=0;i<data.events.length;i++){const eventTime=Number(data.events[i].time);if(eventTime<=seconds&&data.events[i].type!=="message"&&eventTime>=latestTime){chosen=i;latestTime=eventTime}}
+ let chosen=-1,latestTime=-Infinity;for(let i=0;i<data.events.length;i++){const ev=data.events[i],eventTime=Number(ev.time)+(Number(ev.delay)||0),endAt=ev.endAt==null||ev.endAt===""?Infinity:Number(ev.endAt);if(eventTime<=seconds&&seconds<endAt&&ev.type!=="message"&&eventTime>=latestTime){chosen=i;latestTime=eventTime}}
  if(chosen===currentEvent)return;currentEvent=chosen;
  const v=$("visualMedia"),a=$("ambientAudio");v.pause();v.style.opacity=0;$("tiktokWrap").classList.add("hidden");$("tiktokFrame").removeAttribute("src");$("tiktokOpen").classList.add("hidden");
  if(chosen<0){$("viewCaption").textContent="";return}
@@ -184,10 +188,10 @@ function tick(){
  if(paused)return;
  const now=performance.now(),elapsed=elapsedBeforePause+(now-startAt)/1000;
  const dur=Math.max(10,data.duration),clamped=Math.min(elapsed,dur);
- const messageEvents=data.events.filter(ev=>ev.type==="message").slice().sort((a,b)=>Number(a.time)-Number(b.time));
- let activeMessage=null;for(const ev of messageEvents){if(Number(ev.time)<=clamped)activeMessage=ev;else break;}
+ const messageEvents=data.events.filter(ev=>ev.type==="message").slice().sort((a,b)=>(Number(a.time)+(Number(a.delay)||0))-(Number(b.time)+(Number(b.delay)||0)));
+ let activeMessage=null;for(const ev of messageEvents){const starts=Number(ev.time)+(Number(ev.delay)||0),ends=ev.endAt==null||ev.endAt===""?Infinity:Number(ev.endAt);if(starts<=clamped&&clamped<ends)activeMessage=ev;else if(starts>clamped)break;}
  let msg,speed,segmentElapsed;
- if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||45));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time));}
+ if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||45));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time)-(Number(activeMessage.delay)||0));}
  else if(messageEvents.length){msg="";speed=Number(data.speed)||45;segmentElapsed=0;}
  else {msg=data.message||"";speed=Math.max(10,Math.min(300,Number(data.speed)||45));segmentElapsed=clamped;}
  const chars=Math.min(msg.length,Math.floor(segmentElapsed*1000/speed));
@@ -201,7 +205,7 @@ function tick(){
 function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
 function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
-$("addEvent").onclick=()=>{collect();const messages=data.events.filter(ev=>ev.type==="message").sort((a,b)=>Number(a.time)-Number(b.time));const time=messages.length?Math.min(data.duration-1,Number(messages[messages.length-1].time)+20):0;data.events.push({time,type:"message",text:"",speed:45,url:"",caption:""});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
+$("addEvent").onclick=()=>{collect();data.events.sort((a,b)=>Number(a.time)-Number(b.time));const last=data.events[data.events.length-1];const time=last?Math.min(data.duration-1,Number(last.time)+20):0;if(last)last.endAt=time;data.events.push({time,type:"message",text:"",speed:45,url:"",caption:"",endAt:null,delay:0});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được." : "Không thể lưu trong trình duyệt này."};
 $("preview").onclick=()=>{collect();persist();sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=false;show("viewerScreen");setupViewer()};
 $("backToEditor").onclick=()=>{clearMedia();collect();renderEditor();show("editorScreen")};
