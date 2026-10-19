@@ -102,7 +102,7 @@ const DEFAULT_DATA = {
  title:"Một lời nhắn dành cho bạn",
  intro:"Hãy dành thời gian để cảm nhận từng khoảnh khắc.",
  duration:120,
- speed:45,
+ speed:22.5,
  message:"Có những điều không thể nói hết trong một lần.\\n\\nMình muốn bạn đọc chậm lại, để mỗi câu có thời gian ở lại lâu hơn.\\n\\nĐôi khi, một âm thanh, một khoảnh khắc, hay một hình ảnh cũng đủ để làm bạn nhớ lâu hơn.",
  events:[
   {time:8,type:"background",url:"",caption:""},
@@ -147,7 +147,7 @@ function renderEditor(){
   const messageLabel=document.createElement("label");messageLabel.textContent="Nội dung đoạn thông điệp";
   const messageText=document.createElement("textarea");messageText.rows=4;messageText.maxLength=10000;messageText.placeholder="Viết riêng đoạn này…";messageText.value=ev.text||"";messageText.addEventListener("input",()=>ev.text=messageText.value);
   const speedWrap=document.createElement("div"), speedLabel=document.createElement("label");speedLabel.textContent="Độ trễ mỗi ký tự (ms) — nhỏ = nhanh";
-  const speedInput=document.createElement("input");speedInput.type="number";speedInput.min=10;speedInput.max=300;speedInput.step=5;speedInput.value=ev.speed||45;speedInput.addEventListener("input",()=>ev.speed=Math.max(10,Math.min(300,Number(speedInput.value)||45)));speedWrap.append(speedLabel,speedInput);
+  const speedInput=document.createElement("input");speedInput.type="number";speedInput.min=10;speedInput.max=300;speedInput.step=5;speedInput.value=ev.speed||22.5;speedInput.addEventListener("input",()=>ev.speed=Math.max(10,Math.min(300,Number(speedInput.value)||45)));speedWrap.append(speedLabel,speedInput);
   const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":ev.type==="message"?"Không cần tệp cho mốc thông điệp":ev.type==="tiktok"?"Dán liên kết video TikTok":"Chọn từ album/thiết bị";
   const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption"||ev.type==="message"||ev.type==="tiktok";
   const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.type==="message"?"Mốc này chỉ hiển thị chữ.":ev.type==="tiktok"?"TikTok dùng liên kết video công khai; không cần tải tệp về.":ev.localMediaMissing?"Không tìm thấy tệp đã lưu. Hãy chọn lại tệp trên thiết bị này.":ev.localMediaId?"Đã lưu trên thiết bị/trình duyệt này; không dùng chung qua link.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
@@ -191,12 +191,12 @@ function tick(){
  const messageEvents=data.events.filter(ev=>ev.type==="message").slice().sort((a,b)=>(Number(a.time)+(Number(a.delay)||0))-(Number(b.time)+(Number(b.delay)||0)));
  let activeMessage=null;for(const ev of messageEvents){const starts=Number(ev.time)+(Number(ev.delay)||0),ends=ev.endAt==null||ev.endAt===""?Infinity:Number(ev.endAt);if(starts<=clamped&&clamped<ends)activeMessage=ev;else if(starts>clamped)break;}
  let msg,speed,segmentElapsed;
- if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||45));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time)-(Number(activeMessage.delay)||0));}
- else if(messageEvents.length){msg="";speed=Number(data.speed)||45;segmentElapsed=0;}
- else {msg=data.message||"";speed=Math.max(10,Math.min(300,Number(data.speed)||45));segmentElapsed=clamped;}
+ if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||22.5));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time)-(Number(activeMessage.delay)||0));}
+ else if(messageEvents.length){msg="";speed=Number(data.speed)||22.5;segmentElapsed=0;}
+ else {msg=data.message||"";speed=Math.max(10,Math.min(300,Number(data.speed)||22.5));segmentElapsed=clamped;}
  const chars=Math.min(msg.length,Math.floor(segmentElapsed*1000/speed));
  const fullyTyped=msg.length>0&&chars>=msg.length;
- const holdAfterTyping=2;
+ const holdAfterTyping=0.5;
  $("viewText").textContent=fullyTyped&&segmentElapsed>(msg.length*speed/1000)+holdAfterTyping?"":msg.slice(0,chars);
  $("progress").style.width=(clamped/dur*100)+"%";
  $("timeLabel").textContent=`${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")} / ${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}`;
@@ -207,7 +207,7 @@ function tick(){
 function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
 function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
-$("addEvent").onclick=()=>{collect();data.events.sort((a,b)=>Number(a.time)-Number(b.time));const last=data.events[data.events.length-1];const time=last?Math.min(data.duration-1,Number(last.time)+20):0;if(last)last.endAt=time;data.events.push({time,type:"message",text:"",speed:45,url:"",caption:"",endAt:null,delay:0});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
+$("addEvent").onclick=()=>{collect();data.events.sort((a,b)=>Number(a.time)-Number(b.time));const last=data.events[data.events.length-1];const time=last?Math.min(data.duration-1,Number(last.time)+20):0;if(last)last.endAt=time;data.events.push({time,type:"message",text:"",speed:22.5,url:"",caption:"",endAt:null,delay:0});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được." : "Không thể lưu trong trình duyệt này."};
 $("preview").onclick=()=>{collect();persist();sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=false;show("viewerScreen");setupViewer()};
 $("backToEditor").onclick=()=>{clearMedia();collect();renderEditor();show("editorScreen")};
