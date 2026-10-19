@@ -62,21 +62,21 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
 
 <section id="editorScreen" class="hidden">
  <span class="badge">TIMELINE STUDIO · QUẢN TRỊ</span><h1>Biên tập trải nghiệm</h1>
- <p>Thông điệp chạy xuyên suốt. Tại bất kỳ mốc thời gian nào, bạn có thể cho hiện nhạc, video nền, hình nền hoặc dòng chú thích mà chữ vẫn tiếp tục chạy.</p>
+ <p>Mỗi mốc có thể là một đoạn thông điệp riêng với tốc độ chữ riêng, hoặc một sự kiện media. Khi đến mốc thông điệp kế tiếp, đoạn cũ sẽ được xóa và đoạn mới bắt đầu — không nối thành hội thoại.</p>
  <div class="panel">
   <h2>Thiết lập chung</h2>
   <label for="mainTitle">Tiêu đề trang</label><input id="mainTitle" maxlength="120">
   <label for="mainIntro">Lời dẫn ngắn</label><textarea id="mainIntro" rows="2"></textarea>
   <div class="eventGrid">
    <div><label for="totalDuration">Tổng thời lượng (giây)</label><input id="totalDuration" type="number" min="10" max="7200"></div>
-   <div><label for="typingSpeed">Độ trễ mỗi ký tự (ms)</label><input id="typingSpeed" type="number" min="10" max="300" step="5"></div>
+   <div><label for="typingSpeed">Tốc độ dự phòng — dùng khi chưa có mốc thông điệp (ms/ký tự)</label><input id="typingSpeed" type="number" min="10" max="300" step="5"></div>
   </div>
-  <label for="fullMessage">Thông điệp xuyên suốt</label><textarea id="fullMessage" rows="8" placeholder="Viết toàn bộ thông điệp ở đây…"></textarea>
-  <p class="note">Đây là một dòng thời gian liên tục, không phải các slide tách biệt. Chữ tự chạy theo tốc độ đã chọn; video/âm thanh xuất hiện theo mốc thời gian.</p>
+  <label for="fullMessage">Thông điệp dự phòng</label><textarea id="fullMessage" rows="5" placeholder="Dùng khi chưa tạo mốc thông điệp riêng…"></textarea>
+  <p class="note">Khi có ít nhất một mốc loại “Thông điệp”, các đoạn riêng sẽ thay thế phần dự phòng. Mỗi đoạn dùng tốc độ riêng; đoạn hiện tại được xóa khi đến mốc thông điệp tiếp theo.</p>
  </div>
  <div class="panel">
   <h2>Media theo mốc thời gian</h2>
-  <p class="note">Thêm nhiều sự kiện. Ví dụ: giây 25 bật nhạc, giây 48 đổi video nền, giây 80 hiện chú thích. Các lớp hình ảnh/video nằm phía sau chữ.</p>
+  <p class="note">Thêm mốc “Thông điệp” để viết từng đoạn và đặt tốc độ riêng; thêm mốc hình nền, video, âm thanh hoặc chú thích khi cần.</p>
   <div id="eventList"></div>
   <button class="secondary" id="addEvent" type="button">＋ Thêm sự kiện media</button>
  </div>
@@ -131,31 +131,35 @@ function renderEditor(){
   const card=document.createElement("div");card.className="editorEvent";
   const top=document.createElement("div");top.className="eventTop";
   const title=document.createElement("strong");title.textContent=`Sự kiện ${i+1}`;
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=({audio:"Âm thanh",video:"Video nền",background:"Hình nền",caption:"Chú thích"})[ev.type]||ev.type;top.append(title,tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({message:"Thông điệp",audio:"Âm thanh",video:"Video nền",background:"Hình nền",caption:"Chú thích"})[ev.type]||ev.type;top.append(title,tag);
   const grid=document.createElement("div");grid.className="eventGrid";
   const timeWrap=document.createElement("div"), timeLabel=document.createElement("label");timeLabel.textContent="Bắt đầu tại (giây)";
   const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>ev.time=Math.max(0,Number(time.value)||0));timeWrap.append(timeLabel,time);
   const typeWrap=document.createElement("div"), typeLabel=document.createElement("label");typeLabel.textContent="Loại sự kiện";
-  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";renderEditor()});typeWrap.append(typeLabel,type);
+  const type=document.createElement("select");[["message","Thông điệp"],["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";if(ev.type==="message"){ev.text=ev.text||"";ev.speed=Number(ev.speed)||45;}renderEditor()});typeWrap.append(typeLabel,type);
   grid.append(timeWrap,typeWrap);
-  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":"Chọn từ album/thiết bị";
-  const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption";
-  const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.localMediaId?"Đã chọn tệp trên thiết bị này.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
+  const messageLabel=document.createElement("label");messageLabel.textContent="Nội dung đoạn thông điệp";
+  const messageText=document.createElement("textarea");messageText.rows=4;messageText.maxLength=10000;messageText.placeholder="Viết riêng đoạn này…";messageText.value=ev.text||"";messageText.addEventListener("input",()=>ev.text=messageText.value);
+  const speedWrap=document.createElement("div"), speedLabel=document.createElement("label");speedLabel.textContent="Độ trễ mỗi ký tự (ms) — nhỏ = nhanh";
+  const speedInput=document.createElement("input");speedInput.type="number";speedInput.min=10;speedInput.max=300;speedInput.step=5;speedInput.value=ev.speed||45;speedInput.addEventListener("input",()=>ev.speed=Math.max(10,Math.min(300,Number(speedInput.value)||45)));speedWrap.append(speedLabel,speedInput);
+  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":ev.type==="message"?"Không cần tệp cho mốc thông điệp":"Chọn từ album/thiết bị";
+  const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption"||ev.type==="message";
+  const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.type==="message"?"Mốc này chỉ hiển thị chữ.":ev.localMediaId?"Đã chọn tệp trên thiết bị này.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
   file.addEventListener("change",async()=>{const selected=file.files&&file.files[0];if(!selected)return;try{const id=ev.localMediaId||("media_"+Date.now()+"_"+Math.random().toString(36).slice(2));await saveLocalMedia(id,selected);ev.localMediaId=id;ev.url=URL.createObjectURL(selected);fileNote.textContent="Đã chọn: "+selected.name+" (lưu trên thiết bị này)";persist();}catch(err){fileNote.textContent="Không lưu được tệp. Hãy thử tệp nhỏ hơn hoặc kiểm tra bộ nhớ trình duyệt.";}});
-  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"Hoặc URL ảnh trực tiếp":ev.type==="audio"?"Hoặc URL MP3 trực tiếp":ev.type==="video"?"Hoặc URL MP4 trực tiếp":"URL media trực tiếp";url.value=ev.localMediaId?"":(ev.url||"");url.disabled=ev.type==="caption";url.addEventListener("input",()=>{ev.url=url.value;ev.localMediaId="";fileNote.textContent="Đang dùng URL trực tiếp.";});
+  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"Hoặc URL ảnh trực tiếp":ev.type==="audio"?"Hoặc URL MP3 trực tiếp":ev.type==="video"?"Hoặc URL MP4 trực tiếp":"URL media trực tiếp";url.value=ev.localMediaId?"":(ev.url||"");url.disabled=ev.type==="caption"||ev.type==="message";url.addEventListener("input",()=>{ev.url=url.value;ev.localMediaId="";fileNote.textContent="Đang dùng URL trực tiếp.";});
   const capLabel=document.createElement("label");capLabel.textContent="Chú thích tại mốc này (tùy chọn)";
   const cap=document.createElement("input");cap.type="text";cap.maxLength=300;cap.placeholder="Một câu ngắn hiện ở thời điểm này…";cap.value=ev.caption||"";cap.addEventListener("input",()=>ev.caption=cap.value);
   const actions=document.createElement("div");actions.className="row";actions.style.marginTop="10px";
   const up=document.createElement("button");up.className="secondary";up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[data.events[i-1],data.events[i]]=[data.events[i],data.events[i-1]];renderEditor()};
   const down=document.createElement("button");down.className="secondary";down.textContent="↓";down.disabled=i===data.events.length-1;down.onclick=()=>{[data.events[i+1],data.events[i]]=[data.events[i],data.events[i+1]];renderEditor()};
   const del=document.createElement("button");del.className="danger";del.textContent="Xóa sự kiện";del.onclick=()=>{data.events.splice(i,1);renderEditor()};
-  actions.append(up,down,del);card.append(top,grid,urlLabel,file,fileNote,url,capLabel,cap,actions);list.append(card);
+  actions.append(up,down,del);card.append(top,grid);if(ev.type==="message"){card.append(messageLabel,messageText,speedWrap)}card.append(urlLabel,file,fileNote,url,capLabel,cap,actions);list.append(card);
  });
 }
 function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");activeAudioUrl="";currentEvent=-1}
 function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");$("progress").style.width="0%";$("timeLabel").textContent="00:00 / 00:00";startAt=performance.now();elapsedBeforePause=0;paused=false;$("playPause").textContent="Tạm dừng";frame=requestAnimationFrame(tick)}
 function applyEventsAt(seconds){
- let chosen=-1;for(let i=0;i<data.events.length;i++){if(data.events[i].time<=seconds)chosen=i;else break}
+ let chosen=-1;for(let i=0;i<data.events.length;i++){if(Number(data.events[i].time)<=seconds&&data.events[i].type!=="message")chosen=i}
  if(chosen===currentEvent)return;currentEvent=chosen;
  const v=$("visualMedia"),a=$("ambientAudio");v.pause();v.style.opacity=0;
  if(chosen<0){$("viewCaption").textContent="";return}
@@ -173,7 +177,13 @@ function tick(){
  if(paused)return;
  const now=performance.now(),elapsed=elapsedBeforePause+(now-startAt)/1000;
  const dur=Math.max(10,data.duration),clamped=Math.min(elapsed,dur);
- const msg=data.message||"";const speed=Math.max(10,Math.min(300,Number(data.speed)||45));const chars=Math.min(msg.length,Math.floor(clamped*1000/speed));
+ const messageEvents=data.events.filter(ev=>ev.type==="message").slice().sort((a,b)=>Number(a.time)-Number(b.time));
+ let activeMessage=null;for(const ev of messageEvents){if(Number(ev.time)<=clamped)activeMessage=ev;else break;}
+ let msg,speed,segmentElapsed;
+ if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||45));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time));}
+ else if(messageEvents.length){msg="";speed=Number(data.speed)||45;segmentElapsed=0;}
+ else {msg=data.message||"";speed=Math.max(10,Math.min(300,Number(data.speed)||45));segmentElapsed=clamped;}
+ const chars=Math.min(msg.length,Math.floor(segmentElapsed*1000/speed));
  $("viewText").textContent=msg.slice(0,chars);
  $("progress").style.width=(clamped/dur*100)+"%";
  $("timeLabel").textContent=`${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")} / ${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}`;
@@ -184,7 +194,7 @@ function tick(){
 function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
 function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
-$("addEvent").onclick=()=>{collect();data.events.push({time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"video",url:"",caption:""});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
+$("addEvent").onclick=()=>{collect();const messages=data.events.filter(ev=>ev.type==="message").sort((a,b)=>Number(a.time)-Number(b.time));const time=messages.length?Math.min(data.duration-1,Number(messages[messages.length-1].time)+20):0;data.events.push({time,type:"message",text:"",speed:45,url:"",caption:""});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được." : "Không thể lưu trong trình duyệt này."};
 $("preview").onclick=()=>{collect();persist();show("viewerScreen");setupViewer()};
 $("playPause").onclick=()=>{if(!paused&&$("progress").style.width==="100%") {setupViewer(); return;} if(!paused){elapsedBeforePause+=(performance.now()-startAt)/1000;paused=true;if(frame)cancelAnimationFrame(frame);$("playPause").textContent="Tiếp tục";} else {paused=false;startAt=performance.now();frame=requestAnimationFrame(tick);$("playPause").textContent="Tạm dừng";}};
