@@ -72,10 +72,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
   <label for="mainIntro">Lời dẫn ngắn</label><textarea id="mainIntro" rows="2"></textarea>
   <div class="eventGrid">
    <div><label for="totalDuration">Tổng thời lượng (giây)</label><input id="totalDuration" type="number" min="10" max="7200"></div>
-   <div><label for="typingSpeed">Tốc độ dự phòng — dùng khi chưa có mốc thông điệp (ms/ký tự)</label><input id="typingSpeed" type="number" min="10" max="300" step="5"></div>
   </div>
-  <label for="fullMessage">Thông điệp dự phòng</label><textarea id="fullMessage" rows="5" placeholder="Dùng khi chưa tạo mốc thông điệp riêng…"></textarea>
-  <p class="note">Khi có ít nhất một mốc loại “Thông điệp”, các đoạn riêng sẽ thay thế phần dự phòng. Mỗi đoạn dùng tốc độ riêng; đoạn hiện tại được xóa khi đến mốc thông điệp tiếp theo.</p>
  </div>
 
  <div class="panel">
@@ -104,7 +101,7 @@ const DEFAULT_DATA = {
  intro:"Hãy dành thời gian để cảm nhận từng khoảnh khắc.",
  duration:120,
  speed:22.5,
- message:"Có những điều không thể nói hết trong một lần.\\n\\nMình muốn bạn đọc chậm lại, để mỗi câu có thời gian ở lại lâu hơn.\\n\\nĐôi khi, một âm thanh, một khoảnh khắc, hay một hình ảnh cũng đủ để làm bạn nhớ lâu hơn.",
+ message:"",
  events:[
   {time:8,type:"background",url:"",caption:""},
   {time:25,type:"audio",url:"",caption:"Một giai điệu cho khoảnh khắc này."},
@@ -126,9 +123,9 @@ async function getLocalMedia(id){const db=await openMediaDB();return new Promise
 async function hydrateLocalMedia(){for(const ev of data.events){if(ev.localMediaId){try{const blob=await getLocalMedia(ev.localMediaId);if(blob){ev.url=URL.createObjectURL(blob);ev.localMediaMissing=false}else{ev.localMediaMissing=true;ev.url=""}}catch(e){ev.localMediaMissing=true;ev.url=""}}}}
 function dist(a,b){a=a.trim().toLowerCase();b=b.trim().toLowerCase();const r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const cost=a.charAt(i-1)===b.charAt(j-1)?0:1;const min=Math.min(r[j]+1,r[j-1]+1,r[j-1]+cost);r[j]=min}}return r[b.length]}
 function show(id){["login","viewerScreen","editorScreen"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
-function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.duration=Math.max(10,Math.min(7200,Number($("totalDuration").value)||120));data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||22.5));data.message=$("fullMessage").value.trim()||DEFAULT_DATA.message;}
+function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.duration=Math.max(10,Math.min(7200,Number($("totalDuration").value)||120));data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||22.5));data.message="";}
 function renderEditor(){
- $("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;$("fullMessage").value=data.message;
+ $("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;
  const list=$("eventList");list.replaceChildren();
  data.events.forEach((ev,i)=>{
   const card=document.createElement("div");card.className="editorEvent";
@@ -199,7 +196,7 @@ function tick(){
  let msg,speed,segmentElapsed;
  if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||22.5));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time)-(Number(activeMessage.delay)||0));}
  else if(messageEvents.length){msg="";speed=Number(data.speed)||22.5;segmentElapsed=0;}
- else {msg=data.message||"";speed=Math.max(10,Math.min(300,Number(data.speed)||22.5));segmentElapsed=clamped;}
+ else {msg="";speed=Math.max(10,Math.min(300,Number(data.speed)||22.5));segmentElapsed=clamped;}
  const chars=Math.min(msg.length,Math.floor(segmentElapsed*1000/speed));
  const fullyTyped=msg.length>0&&chars>=msg.length;
  const holdAfterTyping=0.5;
