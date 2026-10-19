@@ -86,7 +86,7 @@ button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:in
   <button class="danger" id="logout" type="button">Đăng xuất</button>
  </div>
  <div id="editorStatus" class="note"></div>
- <p class="note">Bản mẫu này lưu cấu hình trong trình duyệt hiện tại. Mã quản trị trong HTML không phải bảo mật thực sự; muốn người khác xem cùng nội dung đã lưu, hãy chia sẻ file hoặc quản lý cấu hình ở nơi khác.</p>
+ <p class="note">Cấu hình và tệp chọn từ album được lưu trong trình duyệt trên thiết bị này. Tệp từ album không tự tải lên Cloudflare nên người xem trên thiết bị khác sẽ không thấy tệp đó; muốn chia sẻ media, hãy dùng URL công khai trực tiếp.</p>
 </section>
 </main>
 <script>
@@ -116,6 +116,11 @@ let data=loadData(), run=null, frame=null, startAt=0, elapsedBeforePause=0, paus
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function loadData(){try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);return {...clone(DEFAULT_DATA),...p,events:Array.isArray(p.events)?p.events:clone(DEFAULT_DATA.events)}}}catch(e){}return clone(DEFAULT_DATA)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+const MEDIA_DB="passcodeLocalMedia_v1";
+function openMediaDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MEDIA_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("files"))req.result.createObjectStore("files")};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function saveLocalMedia(id,file){const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").put(file,id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}})}
+async function getLocalMedia(id){const db=await openMediaDB();return new Promise((resolve,reject)=>{const req=db.transaction("files","readonly").objectStore("files").get(id);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function hydrateLocalMedia(){for(const ev of data.events){if(ev.localMediaId){try{const blob=await getLocalMedia(ev.localMediaId);if(blob)ev.url=URL.createObjectURL(blob)}catch(e){}}}}
 function dist(a,b){a=a.trim().toLowerCase();b=b.trim().toLowerCase();const r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const cost=a.charAt(i-1)===b.charAt(j-1)?0:1;const min=Math.min(r[j]+1,r[j-1]+1,r[j-1]+cost);r[j]=min}}return r[b.length]}
 function show(id){["login","viewerScreen","editorScreen"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
 function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.duration=Math.max(10,Math.min(7200,Number($("totalDuration").value)||120));data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||45));data.message=$("fullMessage").value.trim()||DEFAULT_DATA.message;}
@@ -131,17 +136,20 @@ function renderEditor(){
   const timeWrap=document.createElement("div"), timeLabel=document.createElement("label");timeLabel.textContent="Bắt đầu tại (giây)";
   const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>ev.time=Math.max(0,Number(time.value)||0));timeWrap.append(timeLabel,time);
   const typeWrap=document.createElement("div"), typeLabel=document.createElement("label");typeLabel.textContent="Loại sự kiện";
-  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});typeWrap.append(typeLabel,type);
+  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";renderEditor()});typeWrap.append(typeLabel,type);
   grid.append(timeWrap,typeWrap);
-  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần URL":"URL media (ảnh / MP3 / MP4 trực tiếp)";
-  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"https://.../background.jpg":ev.type==="audio"?"https://.../music.mp3":"https://.../video.mp4";url.value=ev.url||"";url.disabled=ev.type==="caption";url.addEventListener("input",()=>ev.url=url.value);
+  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":"Chọn từ album/thiết bị";
+  const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption";
+  const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.localMediaId?"Đã chọn tệp trên thiết bị này.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
+  file.addEventListener("change",async()=>{const selected=file.files&&file.files[0];if(!selected)return;try{const id=ev.localMediaId||("media_"+Date.now()+"_"+Math.random().toString(36).slice(2));await saveLocalMedia(id,selected);ev.localMediaId=id;ev.url=URL.createObjectURL(selected);fileNote.textContent="Đã chọn: "+selected.name+" (lưu trên thiết bị này)";persist();}catch(err){fileNote.textContent="Không lưu được tệp. Hãy thử tệp nhỏ hơn hoặc kiểm tra bộ nhớ trình duyệt.";}});
+  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="background"?"Hoặc URL ảnh trực tiếp":ev.type==="audio"?"Hoặc URL MP3 trực tiếp":ev.type==="video"?"Hoặc URL MP4 trực tiếp":"URL media trực tiếp";url.value=ev.localMediaId?"":(ev.url||"");url.disabled=ev.type==="caption";url.addEventListener("input",()=>{ev.url=url.value;ev.localMediaId="";fileNote.textContent="Đang dùng URL trực tiếp.";});
   const capLabel=document.createElement("label");capLabel.textContent="Chú thích tại mốc này (tùy chọn)";
   const cap=document.createElement("input");cap.type="text";cap.maxLength=300;cap.placeholder="Một câu ngắn hiện ở thời điểm này…";cap.value=ev.caption||"";cap.addEventListener("input",()=>ev.caption=cap.value);
   const actions=document.createElement("div");actions.className="row";actions.style.marginTop="10px";
   const up=document.createElement("button");up.className="secondary";up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[data.events[i-1],data.events[i]]=[data.events[i],data.events[i-1]];renderEditor()};
   const down=document.createElement("button");down.className="secondary";down.textContent="↓";down.disabled=i===data.events.length-1;down.onclick=()=>{[data.events[i+1],data.events[i]]=[data.events[i],data.events[i+1]];renderEditor()};
   const del=document.createElement("button");del.className="danger";del.textContent="Xóa sự kiện";del.onclick=()=>{data.events.splice(i,1);renderEditor()};
-  actions.append(up,down,del);card.append(top,grid,urlLabel,url,capLabel,cap,actions);list.append(card);
+  actions.append(up,down,del);card.append(top,grid,urlLabel,file,fileNote,url,capLabel,cap,actions);list.append(card);
  });
 }
 function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");activeAudioUrl="";currentEvent=-1}
@@ -175,7 +183,7 @@ function tick(){
 }
 function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
 function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){$("loginStatus").textContent="";data=loadData();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){$("loginStatus").textContent="";show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn hoặc dùng mã quản trị đã đổi." : "Passcode không đúng.";}});
 $("addEvent").onclick=()=>{collect();data.events.push({time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"video",url:"",caption:""});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trong trình duyệt này. URL media cần truy cập công khai để người xem khác phát được." : "Không thể lưu trong trình duyệt này."};
 $("preview").onclick=()=>{collect();persist();show("viewerScreen");setupViewer()};
