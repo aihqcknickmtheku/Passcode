@@ -183,7 +183,7 @@ function applyEventsAt(seconds){
   const id=tiktokVideoId(ev.url);
   if(id){$("tiktokFrame").src="https://www.tiktok.com/player/v1/"+id+"?controls=1&description=1&music_info=1&loop=1";$("tiktokWrap").classList.remove("hidden");$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Nếu video không phát, mở trên TikTok";$("tiktokOpen").classList.remove("hidden");if(ev.caption) $("viewCaption").textContent=ev.caption;}
   else{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Liên kết TikTok chưa đúng. Hãy dán URL đầy đủ có /video/ và mã số video.";$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Thử mở liên kết TikTok";$("tiktokOpen").classList.remove("hidden");}
- }else if(ev.type==="audio"&&ev.url"){
+ }else if(ev.type==="audio"&&ev.url){
   a.classList.remove("hidden");a.loop=false;
   if(activeAudioUrl!==ev.url){a.pause();a.onloadedmetadata=()=>{if(Number.isFinite(a.duration)&&a.duration>0){ev.endAt=Number(ev.time)+(Number(ev.delay)||0)+a.duration;persist();}};a.src=ev.url;activeAudioUrl=ev.url;a.load();}
   a.play().catch(()=>{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Nếu âm thanh chưa tự phát, nhấn Play trên thanh âm thanh bên dưới.";});
