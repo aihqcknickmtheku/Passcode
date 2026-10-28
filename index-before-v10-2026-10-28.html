@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a14">
+<title>Secret Message — Timeline Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090a14;--panel:#141629;--panel2:#0d1020;--accent:#c2aaff;--text:#f4f0ff;--muted:#a7abc4;--line:#37334f}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#282344 0,var(--bg) 65%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text)}
+.app{width:min(100%,1000px);margin:auto;border:1px solid var(--line);border-radius:24px;background:#111425f5;overflow:hidden;box-shadow:0 25px 90px #0008}
+section{padding:clamp(20px,4vw,38px)}.hidden{display:none!important}.orb{height:50px;width:50px;display:grid;place-items:center;border-radius:16px;background:#292441;color:#e2d7ff;font-size:25px;margin:0 auto 16px}
+main h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.6px;margin:0 0 10px}h2{font-size:19px;margin:0 0 14px}h3{font-size:15px;margin:12px 0 6px}p{color:var(--muted);line-height:1.65}
+label{display:block;font-size:12px;color:#d6d1eb;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid #494663;border-radius:10px;background:#0a0d19;color:var(--text);font:inherit;outline:none}
+textarea{min-height:95px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+button{padding:10px 14px;border-radius:10px;border:1px solid transparent;font:inherit;font-weight:650;cursor:pointer}.primary{background:var(--accent);color:#171326}.secondary{background:#211f35;color:var(--text)}.danger{background:#3f1b2d;color:#ffd5df}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}.badge{display:inline-block;padding:5px 9px;border-radius:99px;background:#292441;color:#ded5ff;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.note{font-size:12px;color:#858eae}.status{font-size:13px;color:#ffb6c4;min-height:20px;margin-top:8px}.panel{border:1px solid var(--line);border-radius:15px;padding:17px;background:var(--panel2);margin:16px 0}
+.viewer{position:relative;min-height:72vh;overflow:hidden;background:#070811;border-radius:18px;border:1px solid #343149;isolation:isolate}
+#visualLayer{position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%);background-size:cover;background-position:center;transition:opacity .5s}
+#visualLayer:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080912e8,#08091270 65%,#080912a0)}
+#visualMedia{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center center;z-index:-1;opacity:0;transition:opacity .4s;pointer-events:none;background:#000}
+.viewerInner{min-height:72vh;padding:clamp(20px,5vw,48px);padding-bottom:68px;display:flex;flex-direction:column;justify-content:center;position:relative}
+#viewTitle{font-size:clamp(23px,4vw,35px);margin:0 0 15px}#viewText{font-size:clamp(20px,3.5vw,29px);line-height:1.9;white-space:pre-wrap;text-shadow:0 2px 18px #000;min-height:2em}
+#viewCaption{font-size:14px;min-height:1.4em;color:#d2cce8;text-shadow:0 2px 12px #000}
+.cursor{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-.15em;margin-left:3px;animation:blink .8s infinite}@keyframes blink{50%{opacity:0}}
+.seekControls{margin:12px 0 4px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#0d1020}
+#seekBar{display:block;width:100%;height:24px;padding:0;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:pan-y}
+#timeLabel{text-align:center;padding:4px 0 0;font-size:12px;color:var(--muted);pointer-events:none}
+.playerControls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.playerControls button{flex:1}
+.tiktokWrap{position:relative;width:min(100%,325px);aspect-ratio:9/16;max-height:70vh;margin:14px auto;border:1px solid #37334f;border-radius:12px;overflow:hidden;background:#000}.tiktokWrap iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;border:0;transform:none}.videoEmbedWrap{position:relative;display:block;align-self:stretch;width:100%;min-width:0;max-width:100%;height:auto;aspect-ratio:16/9;max-height:70vh;margin:14px 0;border:1px solid #37334f;border-radius:12px;overflow:hidden;background:#000;flex:none;contain:layout paint}.videoEmbedWrap iframe{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;margin:0!important;padding:0!important;border:0!important;transform:translate(0,0) scale(1)!important;transform-origin:center center!important}.directVideoWrap{width:100%;max-width:100%;margin:14px auto;border:1px solid #37334f;border-radius:12px;overflow:hidden;background:#000;line-height:0;flex:none}.directVideoWrap video{display:block;width:100%;height:auto;max-height:70vh;aspect-ratio:16/9;object-fit:contain;object-position:center center;background:#000}.externalLink{display:block;text-align:center;color:#ded5ff;font-size:13px;margin:8px auto;overflow-wrap:anywhere}
+.editorEvent{border:1px solid #3b3854;border-radius:13px;padding:14px;margin:10px 0;background:#141629}
+.eventTop{display:flex;align-items:center;justify-content:space-between;gap:8px}.eventTop strong{font-size:13px}
+.tag{font-size:11px;border-radius:99px;background:#292441;padding:4px 8px;color:#ded5ff}
+#editorStatus{white-space:pre-wrap;margin-top:12px}
+.eventGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:560px){body{padding:8px}.eventGrid{grid-template-columns:1fr}.playerControls button{min-width:28%}.viewer,.viewerInner{min-height:68vh}}
+</style>
+</head>
+<body>
+<main class="app">
+<section id="login">
+ <div class="orb">⌑</div><h1>Có điều gì muốn hỏi không🥰?.</h1>
+ <p>Nhập passcode. Gợi ý : "Có phải vong...".</p>
+ <form id="loginForm"><label for="pass">PASSCODE</label><input id="pass" type="password" autocomplete="off" placeholder="Nhập passcode…" required>
+ <div class="row" style="margin-top:10px"><button class="primary">Mở cánh cửa</button></div></form>
+ <div id="loginStatus" class="status" role="status"></div>
+ 
+</section>
+
+<section id="viewerScreen" class="hidden">
+ <span class="badge">TRẢI NGHIỆM THÔNG ĐIỆP</span><h1 id="viewerHeading">Một lời nhắn dành cho bạn</h1>
+ <p id="viewerIntro">Hãy dành thời gian để cảm nhận từng khoảnh khắc.</p>
+ <div class="viewer">
+  <div id="visualLayer"></div><video id="visualMedia" playsinline muted loop></video>
+  <div class="viewerInner">
+   <h2 id="viewTitle"></h2><div><span id="viewText"></span><span id="cursor" class="cursor"></span></div>
+   <p id="viewCaption"></p><div id="directVideoWrap" class="directVideoWrap hidden"><video id="directVideo" controls playsinline preload="metadata" controlsList="nodownload"></video></div><div id="videoEmbedWrap" class="videoEmbedWrap hidden"><iframe id="videoEmbedFrame" title="Video nhúng" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="eager"></iframe></div><a id="videoEmbedOpen" class="externalLink hidden" target="_blank" rel="noopener noreferrer">Mở video gốc</a><div id="tiktokWrap" class="tiktokWrap hidden"><iframe id="tiktokFrame" title="Video TikTok" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a id="tiktokOpen" class="externalLink hidden" target="_blank" rel="noopener noreferrer">Mở video trên TikTok</a><audio id="ambientAudio" class="hidden" controls loop style="width:100%;margin-top:12px"></audio>
+  </div>
+ </div>
+ <div id="seekControls" class="seekControls"><input id="seekBar" type="range" min="0" max="1000" step="1" value="0" aria-label="Tua đến thời điểm trong video"><div id="timeLabel" class="note">00:00 / 00:00</div></div>
+ <div class="playerControls"><button class="secondary" id="playPause">Tạm dừng</button><button class="secondary" id="toggleSeek">Ẩn thanh tua</button><button class="secondary" id="enableSound">Bật tiếng</button><button class="primary" id="restart">Phát lại từ đầu</button><button class="secondary" id="backToEditor" hidden>Quay lại chỉnh sửa</button><button class="secondary" id="exitViewer">Thoát</button></div>
+ <p class="note">Âm thanh/video có thể bị trình duyệt chặn tự phát. Nếu vậy, hãy nhấn phát trên trình điều khiển.</p>
+</section>
+
+<section id="editorScreen" class="hidden">
+ <span class="badge">TIMELINE STUDIO · QUẢN TRỊ</span><h1>Biên tập trải nghiệm</h1>
+ <p>Mỗi mốc có thể là một đoạn thông điệp riêng với tốc độ chữ riêng, hoặc một sự kiện media. Khi đến mốc thông điệp kế tiếp, đoạn cũ sẽ được xóa và đoạn mới bắt đầu — không nối thành hội thoại.</p>
+ <div class="panel">
+  <h2>Thiết lập chung</h2>
+  <label for="mainTitle">Tiêu đề trang</label><input id="mainTitle" maxlength="120">
+  <label for="mainIntro">Lời dẫn ngắn</label><textarea id="mainIntro" rows="2"></textarea>
+  <div class="eventGrid">
+   <div><label for="totalDuration">Tổng thời lượng (giây)</label><input id="totalDuration" type="number" min="10" max="7200"></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>Media theo mốc thời gian</h2>
+  <p class="note">Thêm mốc “Thông điệp” để viết từng đoạn và đặt tốc độ riêng; thêm mốc hình nền, video, âm thanh hoặc chú thích khi cần.</p>
+  <div id="eventList"></div>
+  <button class="secondary" id="addEvent" type="button">＋ Thêm sự kiện media</button>
+ </div>
+ <div class="row">
+  <button class="primary" id="saveContent" type="button">Lưu nháp cục bộ</button>
+  <button class="secondary" id="backupExport" type="button">Sao lưu JSON</button>
+  <button class="secondary" id="publishExport" type="button">Xuất bản JSON</button>
+  <button class="secondary" id="backupImport" type="button">Nhập bản sao lưu</button>
+  <input id="backupFile" type="file" accept="application/json,.json" class="hidden">
+  <button class="secondary" id="preview" type="button">Xem thử</button>
+  <button class="danger" id="logout" type="button">Đăng xuất</button>
+ </div>
+ <div id="editorStatus" class="note"></div>
+ <p class="note">Nháp lưu trên trình duyệt này. “Sao lưu JSON” tải nội dung và tệp media đã lưu cục bộ để khôi phục sau này. “Xuất bản JSON” tạo published.json; tải tệp đó lên thư mục gốc repo GitHub Passcode rồi Commit changes và chờ Cloudflare Pages triển khai. Người xem sẽ tải bản đã xuất bản. Tệp media được nhúng vào JSON, vì vậy tệp lớn có thể làm JSON nặng; nên dùng URL công khai cho video lớn.</p>
+</section>
+</main>
+<script>
+/* ============== CẤU HÌNH CHỦ WEB ============== */
+const VIEWER_PASSCODE = "1234";
+const EDITOR_PASSCODE = "5678";
+const ALLOW_NEAR_VIEWER_PASS = true;
+const MAX_EDIT_DISTANCE = 1;
+const DEFAULT_DATA = {
+ title:"Một lời nhắn dành cho bạn",
+ intro:"Hãy dành thời gian để cảm nhận từng khoảnh khắc.",
+ duration:120,
+ speed:22.5,
+ message:"",
+ events:[
+  {time:8,type:"background",url:"",caption:""},
+  {time:25,type:"audio",url:"",caption:"Một giai điệu cho khoảnh khắc này."},
+  {time:55,type:"video",url:"",caption:""},
+  {time:85,type:"background",url:"",caption:""}
+ ]
+};
+/* ============================================== */
+const $=id=>document.getElementById(id);
+const KEY="timelineSecretExperience_v1";
+let data=loadData(), run=null, frame=null, startAt=0, elapsedBeforePause=0, paused=false, currentEvent=-1, activeAudioUrl="", activeVideoUrl="", sessionAudioFile=null, sessionVideoFiles={};
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function loadData(){try{const s=localStorage.getItem(KEY);if(s){const p=JSON.parse(s);return {...clone(DEFAULT_DATA),...p,events:Array.isArray(p.events)?p.events:clone(DEFAULT_DATA.events)}}}catch(e){}return clone(DEFAULT_DATA)}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+async function blobToBase64(blob){return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob)})}
+function base64ToBlob(b64,type){const raw=atob(b64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:type||"application/octet-stream"})}
+async function restorePayload(payload){if(!payload||payload.format!=="passcode-static-v1"||!payload.data||!Array.isArray(payload.data.events))throw new Error("Tệp không đúng định dạng Passcode.");for(const m of (payload.media||[])){if(m.id&&m.data)await saveLocalMedia(m.id,base64ToBlob(m.data,m.type));}data=clone(payload.data);for(const ev of data.events){if(ev.localMediaId)ev.url="";}persist();await hydrateLocalMedia();renderEditor()}
+async function makeExportPayload(){collect();persist();const copy=clone(data);for(const ev of copy.events){if(ev.localMediaId)ev.url="";}const payload={format:"passcode-static-v1",data:copy,media:[]};for(const ev of copy.events){if(ev.localMediaId&&!payload.media.some(m=>m.id===ev.localMediaId)){const blob=await getLocalMedia(ev.localMediaId);if(blob)payload.media.push({id:ev.localMediaId,type:blob.type||"application/octet-stream",data:await blobToBase64(blob)});}}return payload}
+function downloadJSON(payload,name){const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+async function loadPublishedData(){try{const response=await fetch("./published.json?refresh="+Date.now(),{cache:"no-store"});if(response.ok){const payload=await response.json();if(payload.format==="passcode-static-v1"&&payload.data&&Array.isArray(payload.data.events)){const published=clone(payload.data);for(const m of (payload.media||[])){if(m.id&&m.data){const ev=published.events.find(e=>e.localMediaId===m.id);if(ev){ev.url=URL.createObjectURL(base64ToBlob(m.data,m.type));ev.localMediaMissing=false;}}}return published;}}}catch(e){}return clone(DEFAULT_DATA)}
+const MEDIA_DB="passcodeLocalMedia_v1";
+function openMediaDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(MEDIA_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("files"))req.result.createObjectStore("files")};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function saveLocalMedia(id,file){const db=await openMediaDB();return new Promise((resolve,reject)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").put(file,id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)}})}
+async function getLocalMedia(id){const db=await openMediaDB();return new Promise((resolve,reject)=>{const req=db.transaction("files","readonly").objectStore("files").get(id);req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)}})}
+async function hydrateLocalMedia(){for(const ev of data.events){if(ev.localMediaId){try{const blob=await getLocalMedia(ev.localMediaId);if(blob){ev.url=URL.createObjectURL(blob);ev.localMediaMissing=false}else{ev.localMediaMissing=true;ev.url=""}}catch(e){ev.localMediaMissing=true;ev.url=""}}}}
+function dist(a,b){a=a.trim().toLowerCase();b=b.trim().toLowerCase();const r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const cost=a.charAt(i-1)===b.charAt(j-1)?0:1;const min=Math.min(r[j]+1,r[j-1]+1,r[j-1]+cost);r[j]=min}}return r[b.length]}
+function show(id){["login","viewerScreen","editorScreen"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.duration=Math.max(10,Math.min(7200,Number($("totalDuration").value)||120));data.speed=22.5;data.message="";}
+function renderEditor(){
+ $("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;
+ const list=$("eventList");list.replaceChildren();
+ data.events.forEach((ev,i)=>{
+  const card=document.createElement("div");card.className="editorEvent";
+  const top=document.createElement("div");top.className="eventTop";
+  const title=document.createElement("strong");title.textContent=`Sự kiện ${i+1}`;
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({message:"Thông điệp",audio:"Âm thanh",video:"Video nền",tiktok:"Video TikTok",background:"Hình nền",caption:"Chú thích"})[ev.type]||ev.type;top.append(title,tag);
+  const grid=document.createElement("div");grid.className="eventGrid";
+  const timeWrap=document.createElement("div"), timeLabel=document.createElement("label");timeLabel.textContent="Bắt đầu tại (giây)";
+  const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>{ev.time=Math.max(0,Number(time.value)||0);});timeWrap.append(timeLabel,time);
+  const endWrap=document.createElement("div"),endLabel=document.createElement("label");endLabel.textContent="Kết thúc tại (giây, để trống = không tự kết thúc)";
+  const endTime=document.createElement("input");endTime.type="number";endTime.min=0;endTime.max=data.duration;endTime.placeholder="Tự điền khi thêm sự kiện sau";endTime.value=ev.endAt??"";endTime.addEventListener("input",()=>ev.endAt=endTime.value===""?null:Math.max(0,Number(endTime.value)||0));endWrap.append(endLabel,endTime);
+  const delayWrap=document.createElement("div"),delayLabel=document.createElement("label");delayLabel.textContent="Độ trễ phát (giây)";
+  const delay=document.createElement("input");delay.type="number";delay.min=0;delay.max=3600;delay.step=0.5;delay.value=ev.delay||0;delay.addEventListener("input",()=>ev.delay=Math.max(0,Math.min(3600,Number(delay.value)||0)));delayWrap.append(delayLabel,delay);
+  const typeWrap=document.createElement("div"), typeLabel=document.createElement("label");typeLabel.textContent="Loại sự kiện";
+  const type=document.createElement("select");[["message","Thông điệp"],["background","Hình nền"],["audio","Âm thanh"],["video","Video nền"],["tiktok","Video TikTok"],["caption","Chú thích"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;o.selected=(ev.type||"background")===v;type.appendChild(o)});type.addEventListener("change",()=>{ev.type=type.value;ev.url="";ev.localMediaId="";if(ev.type==="message"){ev.text=ev.text||"";ev.speed=Number(ev.speed)||45;}renderEditor()});typeWrap.append(typeLabel,type);
+  grid.append(timeWrap,endWrap,delayWrap,typeWrap);
+  const messageLabel=document.createElement("label");messageLabel.textContent="Nội dung đoạn thông điệp";
+  const messageText=document.createElement("textarea");messageText.rows=4;messageText.maxLength=10000;messageText.placeholder="Viết riêng đoạn này…";messageText.value=ev.text||"";messageText.addEventListener("input",()=>ev.text=messageText.value);
+  const speedWrap=document.createElement("div"), speedLabel=document.createElement("label");speedLabel.textContent="Độ trễ mỗi ký tự (ms) — nhỏ = nhanh";
+  const speedInput=document.createElement("input");speedInput.type="number";speedInput.min=10;speedInput.max=300;speedInput.step=5;speedInput.value=ev.speed||22.5;speedInput.addEventListener("input",()=>ev.speed=Math.max(10,Math.min(300,Number(speedInput.value)||45)));speedWrap.append(speedLabel,speedInput);
+  const urlLabel=document.createElement("label");urlLabel.textContent=ev.type==="caption"?"Không cần media":ev.type==="message"?"Không cần tệp cho mốc thông điệp":ev.type==="tiktok"?"Dán liên kết video TikTok":ev.type==="video"?"Chọn video hoặc dán link Google Drive/YouTube":"Chọn từ album/thiết bị";
+  const file=document.createElement("input");file.type="file";file.accept=ev.type==="background"?"image/*":ev.type==="video"?"video/*":ev.type==="audio"?"audio/*":"";file.disabled=ev.type==="caption"||ev.type==="message"||ev.type==="tiktok";
+  const fileNote=document.createElement("p");fileNote.className="note";fileNote.textContent=ev.type==="message"?"Mốc này chỉ hiển thị chữ.":ev.type==="tiktok"?"TikTok dùng liên kết video công khai; không cần tải tệp về.":ev.localMediaMissing?"Không tìm thấy tệp đã lưu. Hãy chọn lại tệp trên thiết bị này.":ev.localMediaId?"Đã lưu trên thiết bị/trình duyệt này; không dùng chung qua link.":"Chọn ảnh, video hoặc âm thanh từ thư viện của điện thoại.";
+  let selectedMediaFile=null;
+  const url=document.createElement("input");url.type="url";url.placeholder="Dán URL video TikTok";url.value=ev.url||"";url.disabled=ev.type!=="tiktok";url.addEventListener("input",()=>{ev.url=url.value;ev.localMediaId="";fileNote.textContent="Đang dùng URL TikTok.";});
+  async function saveChosenMedia(fileToSave){if(!fileToSave)return;fileNote.textContent="Đang lưu "+fileToSave.name+"…";try{const id=ev.localMediaId||("media_"+Date.now()+"_"+Math.random().toString(36).slice(2));await saveLocalMedia(id,fileToSave);ev.localMediaId=id;ev.url=URL.createObjectURL(fileToSave);ev.localMediaMissing=false;fileNote.textContent="Đã lưu và sẵn sàng xem thử: "+fileToSave.name;persist();}catch(err){fileNote.textContent="Không lưu được tệp. Hãy thử tệp nhỏ hơn hoặc kiểm tra bộ nhớ trình duyệt.";}}
+  file.addEventListener("change",async()=>{selectedMediaFile=file.files&&file.files[0]||null;if(selectedMediaFile)await saveChosenMedia(selectedMediaFile);});
+  const mediaActions=document.createElement("div");mediaActions.className="row";mediaActions.style.marginTop="8px";
+  const saveLocal=document.createElement("button");saveLocal.type="button";saveLocal.className="secondary";saveLocal.textContent="Lưu lại tệp đã chọn";saveLocal.disabled=file.disabled;
+  saveLocal.onclick=async()=>{if(!selectedMediaFile){fileNote.textContent="Hãy chọn tệp trong album trước.";return;}await saveChosenMedia(selectedMediaFile);};mediaActions.append(saveLocal);
+  const capLabel=document.createElement("label");capLabel.textContent="Chú thích tại mốc này (tùy chọn)";
+  const cap=document.createElement("input");cap.type="text";cap.maxLength=300;cap.placeholder="Một câu ngắn hiện ở thời điểm này…";cap.value=ev.caption||"";cap.addEventListener("input",()=>ev.caption=cap.value);
+  const actions=document.createElement("div");actions.className="row";actions.style.marginTop="10px";
+  const up=document.createElement("button");up.className="secondary";up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[data.events[i-1],data.events[i]]=[data.events[i],data.events[i-1]];renderEditor()};
+  const down=document.createElement("button");down.className="secondary";down.textContent="↓";down.disabled=i===data.events.length-1;down.onclick=()=>{[data.events[i+1],data.events[i]]=[data.events[i],data.events[i+1]];renderEditor()};
+  const del=document.createElement("button");del.className="danger";del.textContent="Xóa sự kiện";del.onclick=()=>{data.events.splice(i,1);renderEditor()};
+  actions.append(up,down,del);card.append(top,grid);if(ev.type==="message"){card.append(messageLabel,messageText,speedWrap)}card.append(urlLabel,file,fileNote,mediaActions);if(ev.type==="tiktok"){const tiktokUrlLabel=document.createElement("label");tiktokUrlLabel.textContent="Liên kết TikTok";card.append(tiktokUrlLabel,url);}card.append(capLabel,cap,actions);list.append(card);
+ });
+}
+function clearMedia(){if(run){clearInterval(run);run=null}if(frame){cancelAnimationFrame(frame);frame=null}const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();$("directVideo").pause();$("directVideo").onloadedmetadata=null;$("directVideo").removeAttribute("src");$("directVideo").load();a.onloadedmetadata=null;$("directVideoWrap").classList.add("hidden");v.removeAttribute("src");a.removeAttribute("src");v.style.opacity=0;a.classList.add("hidden");$("tiktokFrame").removeAttribute("src");$("tiktokWrap").classList.add("hidden");$("tiktokOpen").classList.add("hidden");$("videoEmbedFrame").removeAttribute("src");$("videoEmbedWrap").classList.add("hidden");$("videoEmbedOpen").classList.add("hidden");activeAudioUrl="";currentEvent=-1}
+function timelineDuration(){let end=Math.max(10,Number(data.duration)||120);for(const ev of data.events||[]){const start=Number(ev.time)+(Number(ev.delay)||0);if(Number.isFinite(start)&&start>end)end=start;const t=Number(ev.endAt);if(ev.endAt!==null&&ev.endAt!==""&&Number.isFinite(t)&&t>end)end=t;}return end}
+function setupViewer(){clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("cursor").classList.remove("hidden");$("seekBar").value=0;$("timeLabel").textContent="00:00 / 00:00";startAt=performance.now();elapsedBeforePause=0;paused=false;$("playPause").textContent="Tạm dừng";frame=requestAnimationFrame(tick)}
+function videoEmbed(raw){try{const u=new URL(raw);const host=u.hostname.toLowerCase().replace(/^www\./,"");let id="";if(host==="drive.google.com"||host==="docs.google.com"){id=((u.pathname.match(/\/file\/d\/([^/]+)/)||[])[1]||u.searchParams.get("id")||"");return id?"https://drive.google.com/file/d/"+encodeURIComponent(id)+"/preview?autoplay=1":""}if(host==="youtu.be"){id=u.pathname.split("/").filter(Boolean)[0];return id?"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1":""}if(["youtube.com","m.youtube.com","youtube-nocookie.com"].includes(host)){id=u.searchParams.get("v")||((u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)||[])[1]||"");return id?"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&mute=1&playsinline=1":""}if(host==="vimeo.com"||host==="player.vimeo.com"){id=((u.pathname.match(/(?:video\/|^\/)(\d+)/)||[])[1]||"");return id?"https://player.vimeo.com/video/"+encodeURIComponent(id)+"?autoplay=1&muted=1&playsinline=1":""}return ""}catch(e){return ""}}
+function tiktokVideoId(raw){try{const u=new URL(raw);if(!/(^|\.)tiktok\.com$/i.test(u.hostname))return "";const m=u.pathname.match(/\/video\/(\d+)/)||u.pathname.match(/\/player\/v1\/(\d+)/);return m?m[1]:""}catch(e){return ""}}
+function finishMediaEvent(ev,media){const duration=Number(media.duration);if(!Number.isFinite(duration)||duration<=0)return;const end=Number(ev.time)+(Number(ev.delay)||0)+duration;ev.endAt=end;persist();const elapsed=elapsedBeforePause+(paused?0:(performance.now()-startAt)/1000);if(elapsed<end){elapsedBeforePause=end;startAt=performance.now();}currentEvent=-1;if(!paused){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);}}
+function applyEventsAt(seconds){
+ let chosen=-1,latestTime=-Infinity;for(let i=0;i<data.events.length;i++){const ev=data.events[i],eventTime=Number(ev.time)+(Number(ev.delay)||0),endAt=ev.endAt==null||ev.endAt===""?Infinity:Number(ev.endAt);if(eventTime<=seconds&&seconds<endAt&&ev.type!=="message"&&eventTime>=latestTime){chosen=i;latestTime=eventTime}}
+ if(chosen===currentEvent)return;currentEvent=chosen;
+ const v=$("visualMedia"),a=$("ambientAudio");v.pause();$("directVideo").pause();v.style.opacity=0;$("tiktokWrap").classList.add("hidden");$("tiktokFrame").removeAttribute("src");$("tiktokOpen").classList.add("hidden");$("videoEmbedWrap").classList.add("hidden");$("videoEmbedFrame").removeAttribute("src");$("videoEmbedOpen").classList.add("hidden");
+ if(chosen<0){$("viewCaption").textContent="";return}
+ const ev=data.events[chosen];$("viewCaption").textContent=ev.caption||"";
+ if(ev.type==="background"){
+  v.removeAttribute("src");v.load();$("visualLayer").style.background="linear-gradient(0deg,#080912d8,#08091260),radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%)";
+  if(ev.url){$("visualLayer").style.backgroundImage=`linear-gradient(0deg,#080912c9,#08091255),url("${ev.url.replace(/"/g,"%22")}")`; $("visualLayer").style.backgroundSize="cover";$("visualLayer").style.backgroundPosition="center"}
+ }else if(ev.type==="video"&&ev.url){
+  const embed=videoEmbed(ev.url);if(embed){$("videoEmbedFrame").src=embed;$("videoEmbedWrap").classList.remove("hidden");$("videoEmbedOpen").href=ev.url;$("videoEmbedOpen").textContent="Nếu video không tự phát, mở video gốc";$("videoEmbedOpen").classList.remove("hidden");}else{const directVideo=$("directVideo");directVideo.onloadedmetadata=()=>{if(Number.isFinite(directVideo.duration)&&directVideo.duration>0){const mediaEnd=Number(ev.time)+(Number(ev.delay)||0)+directVideo.duration;ev.endAt=mediaEnd;const endInput=$("eventList").querySelectorAll(".editorEvent")[chosen]?.querySelectorAll("input")[1];if(endInput)endInput.value=String(Math.ceil(mediaEnd));persist();if(!paused&&!frame)frame=requestAnimationFrame(tick);}};directVideo.onended=()=>finishMediaEvent(ev,directVideo);directVideo.src=ev.url;directVideo.muted=true;directVideo.load();$("directVideoWrap").classList.remove("hidden");directVideo.play().catch(()=>{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Nhấn Play trên video để bắt đầu phát; nhấn “Bật tiếng” để mở âm thanh.";});if(ev.caption)$("viewCaption").textContent=ev.caption;}
+ }else if(ev.type==="tiktok"&&ev.url){
+  const id=tiktokVideoId(ev.url);
+  if(id){$("tiktokFrame").src="https://www.tiktok.com/player/v1/"+id+"?controls=1&description=1&music_info=1&loop=1";$("tiktokWrap").classList.remove("hidden");$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Nếu video không phát, mở trên TikTok";$("tiktokOpen").classList.remove("hidden");if(ev.caption) $("viewCaption").textContent=ev.caption;}
+  else{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Liên kết TikTok chưa đúng. Hãy dán URL đầy đủ có /video/ và mã số video.";$("tiktokOpen").href=ev.url;$("tiktokOpen").textContent="Thử mở liên kết TikTok";$("tiktokOpen").classList.remove("hidden");}
+ }else if(ev.type==="audio"&&ev.url){
+  a.classList.remove("hidden");a.loop=false;
+  if(activeAudioUrl!==ev.url){a.pause();a.onloadedmetadata=()=>{if(Number.isFinite(a.duration)&&a.duration>0){ev.endAt=Number(ev.time)+(Number(ev.delay)||0)+a.duration;persist();if(!paused&&!frame)frame=requestAnimationFrame(tick);}};a.onended=()=>finishMediaEvent(ev,a);a.src=ev.url;activeAudioUrl=ev.url;a.load();}
+  a.play().catch(()=>{$("viewCaption").textContent=(ev.caption?ev.caption+" · ":"")+"Nếu âm thanh chưa tự phát, nhấn Play trên thanh âm thanh bên dưới.";});
+ }else if(ev.type==="caption"){}
+}
+function tick(){
+ if(paused)return;
+ const now=performance.now(),elapsed=elapsedBeforePause+(now-startAt)/1000;
+ const dur=timelineDuration(),clamped=Math.min(elapsed,dur);
+ const messageEvents=data.events.filter(ev=>ev.type==="message").slice().sort((a,b)=>(Number(a.time)+(Number(a.delay)||0))-(Number(b.time)+(Number(b.delay)||0)));
+ let activeMessage=null;for(const ev of messageEvents){const starts=Number(ev.time)+(Number(ev.delay)||0),ends=ev.endAt==null||ev.endAt===""?Infinity:Number(ev.endAt);if(starts<=clamped&&clamped<ends)activeMessage=ev;else if(starts>clamped)break;}
+ let msg,speed,segmentElapsed;
+ if(activeMessage){msg=activeMessage.text||"";speed=Math.max(10,Math.min(300,Number(activeMessage.speed)||22.5));segmentElapsed=Math.max(0,clamped-Number(activeMessage.time)-(Number(activeMessage.delay)||0));}
+ else if(messageEvents.length){msg="";speed=Number(data.speed)||22.5;segmentElapsed=0;}
+ else {msg="";speed=Math.max(10,Math.min(300,Number(data.speed)||22.5));segmentElapsed=clamped;}
+ const chars=Math.min(msg.length,Math.floor(segmentElapsed*1000/speed));
+ const fullyTyped=msg.length>0&&chars>=msg.length;
+ const holdAfterTyping=0.5;
+ $("viewText").textContent=fullyTyped&&segmentElapsed>(msg.length*speed/1000)+holdAfterTyping?"":msg.slice(0,chars);
+ $("seekBar").value=String(Math.round(clamped/dur*1000));
+ $("timeLabel").textContent=`${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")} / ${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}`;
+ applyEventsAt(clamped);
+ if(elapsed>=dur){frame=null;$("cursor").classList.add("hidden");$("playPause").textContent="Phát lại";return}
+ frame=requestAnimationFrame(tick);
+}
+function openViewer(){collectIfEditing();show("viewerScreen");setupViewer()}
+function collectIfEditing(){if(!$("editorScreen").classList.contains("hidden"))collect()}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=loadData();await hydrateLocalMedia();show("editorScreen");renderEditor();}else if(p===VIEWER_PASSCODE){sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;$("loginStatus").textContent="";data=await loadPublishedData();show("viewerScreen");setupViewer();}else{const near=ALLOW_NEAR_VIEWER_PASS&&dist(p,VIEWER_PASSCODE)<=MAX_EDIT_DISTANCE;$("loginStatus").textContent=near?"Mã xem gần đúng. Hãy thử chính xác hơn.":"Passcode không đúng.";}});
+$("addEvent").onclick=()=>{collect();data.events.sort((a,b)=>Number(a.time)-Number(b.time));const last=data.events[data.events.length-1];let time=0;if(last){const explicitEnd=last.endAt!==null&&last.endAt!==""?Number(last.endAt):NaN;const knownEnd=Number.isFinite(explicitEnd)?explicitEnd:Number(last.time)+(Number(last.delay)||0);time=Math.max(0,knownEnd);last.endAt=time;}data.events.push({time,type:"message",text:"",speed:22.5,url:"",caption:"",endAt:null,delay:0});data.events.sort((a,b)=>Number(a.time)-Number(b.time));renderEditor()};
+$("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu cấu hình trên trình duyệt này. Lưu ý: người xem trên thiết bị khác chưa tự nhận cấu hình mới.":"Không thể lưu trong trình duyệt này.";};
+$("backupExport").onclick=async()=>{try{downloadJSON(await makeExportPayload(),"passcode-backup.json");$("editorStatus").textContent="Đã tải bản sao lưu gồm nội dung và media cục bộ.";}catch(e){$("editorStatus").textContent="Không xuất được bản sao lưu; có thể tệp media quá lớn.";}};
+$("publishExport").onclick=async()=>{try{downloadJSON(await makeExportPayload(),"published.json");$("editorStatus").textContent="Đã tải published.json gồm nội dung và media. Tải tệp lên thư mục gốc repo GitHub rồi Commit changes để xuất bản.";}catch(e){$("editorStatus").textContent="Không xuất được published.json; hãy dùng URL công khai cho media lớn.";}};
+$("backupImport").onclick=()=>$("backupFile").click();
+$("backupFile").onchange=async()=>{const f=$("backupFile").files&&$("backupFile").files[0];if(!f)return;try{const p=JSON.parse(await f.text());if(p.format!=="passcode-static-v1"||!p.data||!Array.isArray(p.data.events))throw new Error("Tệp không đúng định dạng");if(!confirm("Nhập sẽ thay thế nháp hiện tại. Tiếp tục?"))return;await restorePayload(p);$("editorStatus").textContent="Đã nhập bản sao lưu gồm nội dung và media vào thiết bị này."; }catch(e){$("editorStatus").textContent="Không nhập được JSON: "+e.message;}finally{$("backupFile").value="";}};
+$("preview").onclick=()=>{collect();persist();sessionStorage.setItem("passcodeEditorSession","1");$("backToEditor").hidden=false;show("viewerScreen");setupViewer()};
+$("backToEditor").onclick=()=>{clearMedia();collect();renderEditor();show("editorScreen")};
+$("playPause").onclick=()=>{if(!paused&&Number($("seekBar").value)>=1000) {setupViewer(); return;} if(!paused){elapsedBeforePause+=(performance.now()-startAt)/1000;paused=true;if(frame)cancelAnimationFrame(frame);$("playPause").textContent="Tiếp tục";} else {paused=false;startAt=performance.now();frame=requestAnimationFrame(tick);$("playPause").textContent="Tạm dừng";}};
+$("restart").onclick=()=>setupViewer();
+$("toggleSeek").onclick=()=>{const hidden=$("seekControls").classList.toggle("hidden");$("toggleSeek").textContent=hidden?"Hiện thanh tua":"Ẩn thanh tua";};
+$("seekBar").addEventListener("change",()=>{const dur=timelineDuration();elapsedBeforePause=(Number($("seekBar").value)/1000)*dur;startAt=performance.now();currentEvent=-1;applyEventsAt(elapsedBeforePause);if(!paused){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);}else{$("timeLabel").textContent=`${Math.floor(elapsedBeforePause/60).toString().padStart(2,"0")}:${Math.floor(elapsedBeforePause%60).toString().padStart(2,"0")} / ${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}`;}});
+$("enableSound").onclick=async()=>{const v=$("visualMedia"),a=$("ambientAudio"),d=$("directVideo");let played=false;v.muted=false;d.muted=false;a.muted=false;try{if(d.src){await d.play();played=true;}}catch(e){}try{if(v.src&&v.paused){await v.play();played=true;}}catch(e){}try{if(a.src&&a.paused){await a.play();played=true;}}catch(e){}};
+$("exitViewer").onclick=()=>{clearMedia();if(sessionStorage.getItem("passcodeEditorSession")==="1"){show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
+$("logout").onclick=()=>{sessionStorage.removeItem("passcodeEditorSession");$("backToEditor").hidden=true;show("login");$("pass").value="";$("editorStatus").textContent=""};
+</script>
+</body>
+</html>
