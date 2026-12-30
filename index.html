@@ -38,7 +38,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:in
  <form id="loginForm"><label for="pass">PASSCODE</label><input id="pass" type="password" autocomplete="off" placeholder="Nhập passcode…" required>
  <div class="row" style="margin-top:10px"><button class="primary" type="submit">Mở cánh cửa</button></div></form>
  <div id="loginStatus" class="status" role="status"></div>
- <p class="note">Bản thử nghiệm độc lập. Passcode phía trình duyệt không phải cơ chế bảo mật thực sự.</p>
+ <p class="note">Chỉ người được cấp passcode mới đọc được câu chuyện.</p>
 </section>
 
 <section id="viewerScreen" class="hidden">
@@ -92,6 +92,11 @@ button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:in
   </div>
   <input id="importJson" type="file" accept=".json,application/json" class="hidden">
  </div>
+ <div class="panel"><h2>Xuất bản cho người xem</h2>
+  <p class="note">Đặt passcode người xem (nên từ 8 ký tự), tải file content.enc rồi đưa lên repo, cạnh index.html. Video, audio, ảnh: đưa vào thư mục media/ và điền URL dạng media/ten-file.mp4.</p>
+  <label for="viewerPass">Passcode người xem</label><input id="viewerPass" type="text" autocomplete="off">
+  <div class="row" style="margin-top:10px"><button class="primary" id="publish" type="button">Tải content.enc</button></div>
+ </div>
  <div class="row"><button class="primary" id="saveContent" type="button">Lưu trên thiết bị</button><button class="secondary" id="preview" type="button">Xem thử</button><button class="danger" id="logout" type="button">Đăng xuất</button></div>
  <div id="editorStatus" class="status"></div>
  <p class="note">Lưu trên thiết bị này không tự đồng bộ sang điện thoại khác. Để cập nhật cho mọi người xem cùng một nội dung, cần xuất bản JSON lên nơi lưu trữ công khai và để website đọc file đó.</p>
@@ -99,7 +104,6 @@ button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:in
 </main>
 <script>
 /* Bản thử nghiệm độc lập. Có thể đổi hai mã bên dưới trước khi sử dụng. */
-const VIEWER_PASSCODE = "1234";
 const EDITOR_PASSCODE = "5678";
 const ALLOW_NEAR_VIEWER_PASS = false;
 const MAX_EDIT_DISTANCE = 1;
@@ -165,7 +169,7 @@ function renderEditor(){
   const yw=document.createElement("div"),yl=document.createElement("label");yl.textContent="Loại media";
   const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video"],["caption","Chú thích"],["text","Văn bản theo mốc"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;type.append(o)});type.value=ev.type;type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});yw.append(yl,type);grid.append(tw,yw);
   const urlLabel=document.createElement("label");urlLabel.textContent=(ev.type==="caption"||ev.type==="text")?"URL không bắt buộc":"URL trực tiếp (JPG/PNG, MP3, MP4)";
-  const url=document.createElement("input");url.type="url";url.placeholder=ev.type==="audio"?"https://.../audio.mp3":ev.type==="video"?"https://.../video.mp4":ev.type==="background"?"https://.../image.jpg":"";url.value=ev.url;url.disabled=ev.type==="caption"||ev.type==="text";url.addEventListener("input",()=>ev.url=url.value);
+  const url=document.createElement("input");url.type="text";url.placeholder=ev.type==="audio"?"https://.../audio.mp3":ev.type==="video"?"https://.../video.mp4":ev.type==="background"?"https://.../image.jpg":"";url.value=ev.url;url.disabled=ev.type==="caption"||ev.type==="text";url.addEventListener("input",()=>ev.url=url.value);
   const fileLabel=document.createElement("label");fileLabel.textContent="Hoặc chọn file trên thiết bị (chỉ phiên này)";
   const file=document.createElement("input");file.type="file";file.accept=ev.type==="audio"?"audio/*":ev.type==="video"?"video/*":ev.type==="background"?"image/*":"*/*";file.disabled=ev.type==="caption"||ev.type==="text";
   file.addEventListener("change",()=>{const f=file.files&&file.files[0];if(!f)return;ev.url="";ev.localFile=f;url.value="";const msg="Đã chọn "+f.name+" — chỉ dùng trong phiên trình duyệt này, không nằm trong JSON."; $("editorStatus").textContent=msg});
@@ -223,7 +227,7 @@ function applyEventsAt(seconds, autoplay=true){
   $("visualLayer").style.backgroundImage="";
   const offset=Math.max(0,seconds-Number(chosen.time||0));
   if(chosen.type==="video"){
-   const src=mediaUrl(chosen);if(src){v.src=src;v.muted=true;v.loop=false;v.controls=true;v.style.opacity="1";v.onloadedmetadata=()=>{try{if(Number.isFinite(v.duration)&&offset<v.duration)v.currentTime=offset}catch(e){}if(autoplay&&!paused)v.play().catch(()=>{})};v.onended=()=>{v.pause();v.removeAttribute("src");v.load();v.style.opacity="0"};if(v.readyState>=1){try{if(Number.isFinite(v.duration)&&offset<v.duration)v.currentTime=offset}catch(e){}if(autoplay&&!paused)v.play().catch(()=>{})}}
+   const src=mediaUrl(chosen);if(src){v.src=src;v.muted=false;v.loop=false;v.controls=true;v.style.opacity="1";v.onloadedmetadata=()=>{try{if(Number.isFinite(v.duration)&&offset<v.duration)v.currentTime=offset}catch(e){}if(autoplay&&!paused)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})};v.onended=()=>{v.pause();v.removeAttribute("src");v.load();v.style.opacity="0"};if(v.readyState>=1){try{if(Number.isFinite(v.duration)&&offset<v.duration)v.currentTime=offset}catch(e){}if(autoplay&&!paused)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}}
   }else if(chosen.type==="audio"){
    const src=mediaUrl(chosen);if(src){a.src=src;a.loop=false;a.classList.remove("hidden");a.onloadedmetadata=()=>{try{if(Number.isFinite(a.duration)&&offset<a.duration)a.currentTime=offset}catch(e){}if(autoplay&&!paused)a.play().catch(()=>{})};a.onended=()=>{a.pause();a.removeAttribute("src");a.load();a.classList.add("hidden")};if(a.readyState>=1){try{if(Number.isFinite(a.duration)&&offset<a.duration)a.currentTime=offset}catch(e){}if(autoplay&&!paused)a.play().catch(()=>{})}}
   }
@@ -256,7 +260,11 @@ function tick(){
  frame=requestAnimationFrame(tick);
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){data=loadData();$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor();return}if(p===VIEWER_PASSCODE){data=loadData();$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");await refreshTotalDuration();persist();show("viewerScreen");setupViewer();return}$("loginStatus").textContent="Passcode chưa đúng."});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){data=loadData();$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor();return}try{const r=await fetch("content.enc",{cache:"no-store"});if(!r.ok){$("loginStatus").textContent="Chưa có nội dung được xuất bản.";return}const box=await r.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(p,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));adminPreview=false;$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("viewerScreen");setupViewer()}catch(err){$("loginStatus").textContent="Passcode chưa đúng."}});
+const b64=u=>{let t="";for(const c of new Uint8Array(u))t+=String.fromCharCode(c);return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function makeKey(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+$("publish").onclick=async()=>{collect();const pass=$("viewerPass").value.trim();if(pass.length<8||pass===EDITOR_PASSCODE){$("editorStatus").textContent="Passcode người xem cần ít nhất 8 ký tự.";return}if(data.events.some(e=>e.localFile)){$("editorStatus").textContent="Còn file chọn từ máy. Hãy đưa vào thư mục media/ và điền URL.";return}await refreshTotalDuration();persist();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const enc=await crypto.subtle.encrypt({name:"AES-GCM",iv},await makeKey(pass,salt),new TextEncoder().encode(JSON.stringify(data)));downloadBlob(new Blob([JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(enc)})]),"content.enc");$("editorStatus").textContent="Đã tải content.enc. Đưa file này lên repo."};
 $("addEvent").onclick=()=>{collect();data.events.push({id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"text",url:"",caption:"",text:"",end:null,hold:null});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
 $("addQuickPreviewText").onclick=()=>{if(!adminPreview)return;const text=$("quickPreviewText").value.trim();if(!text){$("quickPreviewStatus").textContent="Hãy nhập nội dung text trước.";return}if(!paused){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}$("visualMedia").pause();$("ambientAudio").pause();$("playPause").textContent="Tiếp tục"}const holdRaw=$("quickTextHold").value.trim();const ev={id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Number(elapsed.toFixed(2)),type:"text",url:"",caption:"",text,end:null,hold:holdRaw===""?null:Math.max(0,Math.min(60,Number(holdRaw)||0))};const predictedEnd=textEventEnd(ev);data.events.push(ev);data.events.sort((a,b)=>a.time-b.time);persist();$("quickPreviewText").value="";$("quickTextHold").value="";$("viewText").textContent="";$("quickPreviewStatus").textContent=`Đã lưu sự kiện tại ${ev.time.toFixed(2)} giây; kết thúc dự kiến ở ${predictedEnd.toFixed(2)} giây. Khi xem media lại từ đầu, chữ chỉ xuất hiện khi timeline tới mốc này.`;};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trên thiết bị này. Dùng Xuất JSON để sao lưu hoặc chuyển sang thiết bị khác.":"Không lưu được — bộ nhớ trình duyệt có thể đã đầy."};
