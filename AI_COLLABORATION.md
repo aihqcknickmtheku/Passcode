@@ -15,7 +15,7 @@ Add these under **Settings → Secrets and variables → Actions → New reposit
 - `OPENAI_API_KEY` — used by the GPT review jobs.
 - `ANTHROPIC_API_KEY` — used by Claude Code Action.
 
-Do not paste either key into chat, an issue, a commit, or a source file. The workflow uses `gpt-6-luna` by default. To override it, add an Actions repository variable named `OPENAI_REVIEW_MODEL` with a model ID enabled for your OpenAI API project.
+Do not paste either key into chat, an issue, a commit, or a source file. Add an Actions repository variable named `OPENAI_REVIEW_MODEL` with a model ID enabled for your OpenAI API project. There is deliberately no assumed default model, because ChatGPT product model names are not necessarily valid API model IDs.
 
 **API billing:** ChatGPT and Claude subscriptions do not automatically include API usage. OpenAI API and Anthropic API usage may incur separate charges. Set a usage/spend limit in each provider dashboard before enabling the workflow.
 
