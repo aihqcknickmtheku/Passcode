@@ -38,7 +38,7 @@ jobs:
               owner, repo, pull_number, per_page: 100
             });
 
-            const allowed = /\\.(html?|css|js|mjs|cjs|json|md|ya?ml|toml)$/i;
+            const allowed = /\.(html?|css|js|mjs|cjs|json|md|ya?ml|toml)$/i;
             const excluded = /(^|\/)(\.env|secrets?|credentials?)(\/|$)|\.(pem|key)$/i;
             let diff = files
               .filter(f => f.patch && allowed.test(f.filename) && !excluded.test(f.filename))
@@ -152,7 +152,7 @@ jobs:
               owner, repo, pull_number, per_page: 100
             });
 
-            const allowed = /\\.(html?|css|js|mjs|cjs|json|md|ya?ml|toml)$/i;
+            const allowed = /\.(html?|css|js|mjs|cjs|json|md|ya?ml|toml)$/i;
             const excluded = /(^|\/)(\.env|secrets?|credentials?)(\/|$)|\.(pem|key)$/i;
             let diff = files
               .filter(f => f.patch && allowed.test(f.filename) && !excluded.test(f.filename))
