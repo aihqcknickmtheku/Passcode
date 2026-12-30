@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   gpt-review:
-    if: github.event.pull_request.author_association == 'OWNER' && github.event.pull_request.head.repo.full_name == github.repository
+    if: vars.AI_AUTOMATION_ENABLED == 'true' && github.event.pull_request.author_association == 'OWNER' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
       review: ${{ steps.review.outputs.review }}
