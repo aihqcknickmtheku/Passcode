@@ -30,6 +30,7 @@ Do not paste either key into chat, an issue, a commit, or a source file. The wor
 ## First activation
 
 1. Add the two secrets above.
-2. In **Settings → Actions → General**, allow GitHub Actions to create pull requests only if you later add a workflow that needs to open PRs. This current workflow only updates an existing PR branch.
-3. Open a small test PR from a branch in this repository.
-4. Confirm the GPT review, Claude run, and final GPT comment all complete before using it for substantial changes.
+2. Add an Actions repository variable named `AI_AUTOMATION_ENABLED` with the value `true`. The workflow stays idle until this explicit switch is enabled.
+3. In **Settings → Actions → General**, allow GitHub Actions to create pull requests only if you later add a workflow that needs to open PRs. This current workflow only updates an existing PR branch.
+4. Open or update a small test PR from a branch in this repository.
+5. Confirm the GPT review, Claude run, and final GPT comment all complete before using it for substantial changes.
