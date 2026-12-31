@@ -228,7 +228,7 @@ function renderEditor(){
   const up=document.createElement("button");up.type="button";up.className="secondary";up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[data.events[i-1],data.events[i]]=[data.events[i],data.events[i-1]];renderEditor()};
   const down=document.createElement("button");down.type="button";down.className="secondary";down.textContent="↓";down.disabled=i===data.events.length-1;down.onclick=()=>{[data.events[i+1],data.events[i]]=[data.events[i],data.events[i+1]];renderEditor()};
   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Xóa";del.onclick=()=>{data.events.splice(i,1);renderEditor()};
-  actions.append(up,down,del);card.append(head,grid,urlLabel,url,fileLabel,file);if(ev.type!=="choice")card.append(textLabel,textInput);if(ev.type==="text")card.append(holdLabel,holdInput,endInfo);card.append(capLabel,cap,actions);list.append(card);
+  actions.append(up,down,del);card.append(head,grid);if(["background","audio","video"].includes(ev.type))card.append(urlLabel,url,fileLabel,file);if(ev.type==="text")card.append(textLabel,textInput);if(ev.type==="text")card.append(holdLabel,holdInput,endInfo);card.append(capLabel,cap,actions);list.append(card);
  });
 }
 function releaseObjectUrls(){if(audioObjectUrl){URL.revokeObjectURL(audioObjectUrl);audioObjectUrl=null}if(videoObjectUrl){URL.revokeObjectURL(videoObjectUrl);videoObjectUrl=null}}
