@@ -41,6 +41,8 @@ details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin
  <form id="loginForm"><label for="pass">PASSCODE</label><input id="pass" type="password" autocomplete="off" placeholder="Nhập passcode…" required>
  <div class="row" style="margin-top:10px"><button class="primary" type="submit">Mở cánh cửa</button></div></form>
  <div id="loginStatus" class="status" role="status"></div>
+ <div class="row" style="margin-top:10px"><button class="secondary" id="publicEdit" type="button">Chỉnh sửa nội dung công khai</button></div>
+ <p class="note">Ai có passcode xem hiện tại đều có thể chỉnh sửa và xuất bản thay đổi.</p>
  <p class="note">Chỉ người được cấp passcode mới đọc được câu chuyện.</p>
 </section>
 
@@ -105,10 +107,10 @@ details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin
   </div>
   <input id="importJson" type="file" accept=".json,application/json" class="hidden">
  </div>
- <div class="panel"><h2>Xuất bản cho người xem</h2>
-  <p class="note">Đặt passcode người xem (nên từ 8 ký tự), tải file content.enc.txt rồi đưa lên repo, thay thế file content.enc.txt hiện có. Video, audio, ảnh: đưa vào thư mục media/ và điền URL dạng media/ten-file.mp4.</p>
-  <label for="viewerPass">Passcode người xem</label><input id="viewerPass" type="text" value="1234" autocomplete="off">
-  <div class="row" style="margin-top:10px"><button class="primary" id="publish" type="button">Tải content.enc</button></div>
+ <div class="panel"><h2>Đồng bộ nội dung lên website</h2>
+  <p class="note">Mỗi lần lưu, nội dung sẽ được mã hóa bằng passcode người xem, gửi an toàn qua máy chủ trung gian và tự tạo commit cập nhật content.enc.txt trên GitHub. Mọi người có passcode xem hiện tại đều có thể vào chế độ chỉnh sửa công khai.</p>
+  <label for="viewerPass">Passcode người xem (dùng để mã hóa nội dung)</label><input id="viewerPass" type="text" value="1234" autocomplete="off">
+  <div class="row" style="margin-top:10px"><button class="primary" id="publish" type="button">Lưu và commit tự động</button></div>
  </div>
  <div class="row"><button class="primary" id="saveContent" type="button">Lưu trên thiết bị</button><button class="secondary" id="preview" type="button">Xem thử</button><button class="danger" id="logout" type="button">Đăng xuất</button></div>
  <div id="editorStatus" class="status"></div>
@@ -340,7 +342,7 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$(
 const b64=u=>{let t="";for(const c of new Uint8Array(u))t+=String.fromCharCode(c);return btoa(t)};
 const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function makeKey(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
-$("publish").onclick=async()=>{collect();const pass=$("viewerPass").value.trim();if(pass.length<4||pass===EDITOR_PASSCODE){$("editorStatus").textContent="Passcode người xem cần ít nhất 4 ký tự và không được trùng mã quản trị.";return}if(data.events.some(e=>e.localFile)){$("editorStatus").textContent="Còn file chọn từ máy. Hãy đưa vào thư mục media/ và điền URL.";return}await refreshTotalDuration();persist();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const enc=await crypto.subtle.encrypt({name:"AES-GCM",iv},await makeKey(pass,salt),new TextEncoder().encode(JSON.stringify(data)));downloadBlob(new Blob([JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(enc)})]),"content.enc.txt");$("editorStatus").textContent="Đã tải content.enc.txt. Hãy dùng file này thay thế content.enc.txt trong repo."};
+$("publish").onclick=async()=>{const btn=$("publish");btn.disabled=true;btn.textContent="Đang mã hóa và đồng bộ…";try{collect();const pass=$("viewerPass").value.trim();if(pass.length<4){throw new Error("Passcode người xem cần ít nhất 4 ký tự.")}if(data.events.some(e=>e.localFile)){throw new Error("Còn file chọn từ máy. Hãy đưa file vào thư mục media/ và điền URL trước khi lưu.")}await refreshTotalDuration();persist();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const enc=await crypto.subtle.encrypt({name:"AES-GCM",iv},await makeKey(pass,salt),new TextEncoder().encode(JSON.stringify(data)));const encrypted={salt:b64(salt),iv:b64(iv),data:b64(enc)};const response=await fetch("/api/publish",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:JSON.stringify(encrypted)})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Không thể đồng bộ lên GitHub.");$("editorStatus").textContent="Đã lưu thành công. GitHub commit: "+(result.commit||"hoàn tất")+". Bản xem công khai sẽ cập nhật sau khi Cloudflare Pages triển khai."; }catch(err){$("editorStatus").textContent="Lưu thất bại: "+err.message;}finally{btn.disabled=false;btn.textContent="Lưu và commit tự động";}};
 $("addEvent").onclick=()=>{collect();data.events.push({id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"text",url:"",caption:"",text:"",end:null,hold:null});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
 $("addQuickPreviewText").onclick=()=>{if(!adminPreview)return;const text=$("quickPreviewText").value.trim();if(!text){$("quickPreviewStatus").textContent="Hãy nhập nội dung text trước.";return}if(!paused){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}$("visualMedia").pause();$("ambientAudio").pause();$("playPause").textContent="Tiếp tục"}const holdRaw=$("quickTextHold").value.trim();const ev={id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Number(elapsed.toFixed(2)),type:"text",url:"",caption:"",text,end:null,hold:holdRaw===""?null:Math.max(0,Math.min(60,Number(holdRaw)||0))};const predictedEnd=textEventEnd(ev);data.events.push(ev);data.events.sort((a,b)=>a.time-b.time);persist();$("quickPreviewText").value="";$("quickTextHold").value="";$("viewText").textContent="";$("quickPreviewStatus").textContent=`Đã lưu sự kiện tại ${ev.time.toFixed(2)} giây; kết thúc dự kiến ở ${predictedEnd.toFixed(2)} giây. Khi xem media lại từ đầu, chữ chỉ xuất hiện khi timeline tới mốc này.`;};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trên thiết bị này. Dùng Xuất JSON để sao lưu hoặc chuyển sang thiết bị khác.":"Không lưu được — bộ nhớ trình duyệt có thể đã đầy."};
@@ -367,6 +369,9 @@ $("exportJson").onclick=()=>{collect();const clean={...data,events:data.events.m
 $("importJsonBtn").onclick=()=>$("importJson").click();
 $("importJson").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.events))throw new Error("Thiếu danh sách events.");data=normalize({...clone(DEFAULT_DATA),...parsed});persist();renderEditor();$("editorStatus").textContent="Đã nhập JSON và lưu trên thiết bị này."}catch(err){$("editorStatus").textContent="Không nhập được JSON: "+err.message}finally{e.target.value=""}});
 $("resetData").onclick=()=>{if(confirm("Khôi phục nội dung mặc định? Dữ liệu đã lưu của bản thử nghiệm sẽ bị thay thế.")){data=clone(DEFAULT_DATA);persist();renderEditor();$("editorStatus").textContent="Đã khôi phục mặc định."}};
+
+$("publicEdit").onclick=async()=>{const pass=$("pass").value.trim();if(!pass){$("loginStatus").textContent="Nhập passcode xem hiện tại trước, để giải mã nội dung cần chỉnh sửa.";return}const btn=$("publicEdit");btn.disabled=true;btn.textContent="Đang tải nội dung…";try{const response=await fetch("content.enc.txt",{cache:"no-store"});if(!response.ok)throw new Error("Chưa tìm thấy nội dung đã xuất bản.");const box=await response.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(pass,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));$("viewerPass").value=pass;$("loginStatus").textContent="";show("editorScreen");renderEditor();$("editorStatus").textContent="Đang chỉnh sửa bản nội dung công khai. Khi lưu, thay đổi sẽ tự commit lên GitHub.";}catch(err){$("loginStatus").textContent="Không mở được chế độ chỉnh sửa: "+err.message;}finally{btn.disabled=false;btn.textContent="Chỉnh sửa nội dung công khai";}};
+
 </script>
 </body>
 </html>
