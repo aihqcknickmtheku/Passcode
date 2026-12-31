@@ -5,10 +5,10 @@ import { spawnSync } from "node:child_process";
 
 const htmlPath = "index.html";
 const html = readFileSync(htmlPath, "utf8");
-const matches = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)];
-const scripts = matches.filter(([, attrs, body]) => {
-  if (/\\bsrc\\s*=/i.test(attrs)) return false;
-  const type = attrs.match(/\\btype\\s*=\\s*["']?([^"'\\s>]+)/i)?.[1]?.toLowerCase();
+const matches = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+const scripts = matches.filter(([, attrs]) => {
+  if (/\bsrc\s*=/i.test(attrs)) return false;
+  const type = attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1]?.toLowerCase();
   return !type || ["text/javascript", "application/javascript", "module"].includes(type);
 });
 
@@ -27,7 +27,7 @@ try {
     if (result.status !== 0) {
       failed = true;
       console.error(`JavaScript block ${index + 1} has a syntax error:`);
-      process.stderr.write(result.stderr || result.stdout || "node --check failed\\n");
+      process.stderr.write(result.stderr || result.stdout || "node --check failed\n");
     } else {
       console.log(`JavaScript block ${index + 1}: syntax OK`);
     }
