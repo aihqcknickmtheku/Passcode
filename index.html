@@ -30,6 +30,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:in
 .choice{display:block;width:100%;margin:10px 0;padding:16px;text-align:left}button:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
 #lobbyBody img,#lobbyBody video,#lobbyBody audio{display:block;width:100%;margin:12px 0;border-radius:12px}#lobbyText{white-space:pre-wrap;font-size:19px;color:var(--text)}
 details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}details.node summary{cursor:pointer}
+.wire-handle{width:100%;margin:8px 0;border-style:dashed;cursor:grab}.wire-target{outline:2px solid var(--accent);background:#24213b}.wire-label{margin:4px 0 8px;color:#c2aaff}
 .tree-diagram{overflow-x:auto;padding:12px 4px 18px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#0a0d19}.tree-flow{display:flex;flex-direction:column;align-items:center;min-width:max-content}.tree-root{padding:12px 18px;border:1px solid var(--accent);border-radius:12px;background:#292441;font-weight:700;text-align:center;max-width:280px;white-space:pre-wrap}.tree-root:after{content:"";display:block;height:20px;width:1px;background:#77708f;margin:0 auto -32px;transform:translateY(12px)}.tree-branches{display:flex;align-items:flex-start;justify-content:center;gap:18px;padding-top:22px}.tree-branch{display:flex;flex-direction:column;align-items:center;min-width:150px;max-width:220px}.tree-node{width:100%;padding:10px;border:1px solid #625b80;border-radius:10px;background:#211f35;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}.tree-node small{display:block;color:var(--muted);font-weight:400;margin-top:5px}.tree-children{display:flex;gap:12px;align-items:flex-start;justify-content:center;border-top:1px solid #77708f;margin-top:14px;padding-top:14px}.tree-empty{color:var(--muted);font-size:12px;padding:8px}
 .settings-option{margin:18px 0;border-bottom:1px solid var(--line);padding-bottom:12px}
 .settings-option>summary{cursor:pointer;list-style:none;font-weight:700;padding:12px 2px;color:var(--text)}
@@ -166,7 +167,7 @@ function normalize(d){
  d.tree={id:"root",prompt:String(d.tree?.prompt??"Bạn chọn hướng nào?"),children:(d.tree?.children||[]).map(normNode)};
  return d;
 }
-function normNode(n){const o={id:String(n.id||newId()),label:String(n.label||""),prompt:String(n.prompt||""),type:String(n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text"))};for(const k of ["text","image","video","audio"])o[k]=String(n[k]||"");o.children=(n.children||[]).map(normNode);return o}
+function normNode(n){const o={id:String(n.id||newId()),label:String(n.label||""),prompt:String(n.prompt||""),type:String(n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text")),use:String(n.use||"")};for(const k of ["text","image","video","audio"])o[k]=String(n[k]||"");o.children=(n.children||[]).map(normNode);return o}
 function newId(){return "n"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
 function readMediaDuration(ev){return new Promise(resolve=>{let src=ev.url||'';let temporary=false;if(ev.localFile){src=URL.createObjectURL(ev.localFile);temporary=true}if(!src)return resolve(0);const el=document.createElement(ev.type==='audio'?'audio':'video');let done=false;const finish=n=>{if(done)return;done=true;el.removeAttribute('src');el.load();if(temporary)URL.revokeObjectURL(src);resolve(Number.isFinite(n)&&n>0?n:0)};el.preload='metadata';el.onloadedmetadata=()=>finish(el.duration);el.onerror=()=>finish(0);el.src=src;setTimeout(()=>finish(0),8000)})}
@@ -301,7 +302,7 @@ function tick(){
 }
 function allNodes(n=data.tree,out=[]){for(const c of n.children){out.push(c);allNodes(c,out)}return out}
 function resolveNode(n){const seen=new Set();while(n.use&&!seen.has(n.id)){seen.add(n.id);const t=allNodes().find(x=>x.id===n.use);if(!t)break;n=t}return n}
-function nodeHasContent(n){const t=n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text");return t==="choice"?(n.children||[]).some(nodeHasContent):t==="text"?!!String(n.text||"").trim():!!String(n[t]||"").trim()}
+function nodeHasContent(n){const c=resolveNode(n),t=c.type||"text";return t==="choice"?(c.children||[]).some(nodeHasContent):t==="text"?!!String(c.text||"").trim():!!String(c[t]||"").trim()}
 let trail=[], done=new Set(), reading=null, readingStack=[], choiceSession=null, choiceSeen=new Set(), lobbyTypingTimer=null;
 function stopLobbyTyping(){if(lobbyTypingTimer){clearInterval(lobbyTypingTimer);lobbyTypingTimer=null}}
 function typeLobbyText(elm,text){stopLobbyTyping();const value=String(text||"");elm.textContent="";let i=0;lobbyTypingTimer=setInterval(()=>{if(!elm.isConnected){stopLobbyTyping();return}elm.textContent=value.slice(0,++i);if(i>=value.length)stopLobbyTyping()},35)}
@@ -312,14 +313,14 @@ function drawLobby(){
  stopLobbyMedia();const body=$("lobbyBody");body.replaceChildren();if(choiceSession){$("lobbyBack").classList.toggle("hidden",!choiceSession.viewing);drawChoiceLobby(body);return;}
  const top=trail.at(-1);$("lobbyBack").classList.toggle("hidden",!reading&&trail.length===1);
  if(reading){
-  const c=reading.node;$("lobbyTitle").textContent=reading.node.label;
+  const c=resolveNode(reading.node);$("lobbyTitle").textContent=reading.node.label;
   const hasText=!!String(c.text||"").trim(),hasImage=!!String(c.image||"").trim(),hasVideo=!!String(c.video||"").trim(),hasAudio=!!String(c.audio||"").trim();
   const type=c.type||((c.children||[]).length?"choice":hasVideo?"video":hasAudio?"audio":hasImage?"image":"text");
   if(type==="text"&&hasText){const p=el("p",{id:"lobbyText"});body.append(p);typeLobbyText(p,c.text)}
   if(type==="image"&&hasImage)body.append(el("img",{src:c.image,alt:""}));
   if(type==="video"&&hasVideo)body.append(el("video",{src:c.video,controls:true,playsInline:true}));
   if(type==="audio"&&hasAudio)body.append(el("audio",{src:c.audio,controls:true}));
-  if(c.children.length){
+  if(c.type==="choice"&&c.children.length){
    if(c.prompt)body.append(el("p",{className:"note",textContent:c.prompt}));
    c.children.filter(nodeHasContent).forEach(n=>{const key=reading.key+"/"+n.id;const used=done.has(key);body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+n.label,disabled:used,onclick:()=>{readingStack.push(reading);reading={node:n,key,ids:[...reading.ids,c.id]};drawLobby()}}))});
   }else{
@@ -343,28 +344,33 @@ function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.vie
 $("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.done.add(choiceSession.viewing.id);choiceSession.viewing=null;drawLobby()}return;}if(reading){reading=readingStack.pop()||null;}else trail.pop();drawLobby()};
 $("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 const openNodes=new Set();
+let wireSourceId=null;
 function renderTreeDiagram(){
- const diagram=$("treeDiagram");if(!diagram)return;diagram.replaceChildren();const flow=el("div",{className:"tree-flow"});flow.append(el("div",{className:"tree-root",textContent:data.tree.prompt||"Sảnh lựa chọn"}));const branches=el("div",{className:"tree-branches"});
- const drawMap=(parent,into)=>(parent.children||[]).forEach(n=>{const branch=el("div",{className:"tree-branch"});const card=el("div",{className:"tree-node",textContent:n.label||"Lựa chọn chưa đặt tên"});const t=n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text");card.append(el("small",{textContent:({text:"Văn bản",audio:"Audio",video:"Video",image:"Ảnh",choice:"Câu hỏi lựa chọn"}[t]||"Văn bản")}));branch.append(card);if(n.children&&n.children.length){const kids=el("div",{className:"tree-children"});drawMap(n,kids);branch.append(kids)}into.append(branch)});
- drawMap(data.tree,branches);if(!data.tree.children.length)branches.append(el("div",{className:"tree-empty",textContent:"＋ Thêm lựa chọn ở sảnh đầu để bắt đầu"}));flow.append(branches);diagram.append(flow);
+ const diagram=$("treeDiagram");if(!diagram)return;diagram.replaceChildren();diagram.style.position="relative";const flow=el("div",{className:"tree-flow"});flow.append(el("div",{className:"tree-root",textContent:data.tree.prompt||"Sảnh lựa chọn"}));const branches=el("div",{className:"tree-branches"});
+ const drawMap=(parent,into)=>(parent.children||[]).forEach(n=>{const branch=el("div",{className:"tree-branch"});const card=el("div",{className:"tree-node",textContent:n.label||"Event chưa đặt tên"});card.dataset.nodeId=n.id;const t=n.type||"text";card.append(el("small",{textContent:({text:"Text",audio:"Audio",video:"Video",image:"Ảnh",choice:"Câu hỏi lựa chọn"}[t]||"Text")+(n.use?" · dùng chung":"")}));branch.append(card);if(n.type==="choice"&&n.children?.length){const kids=el("div",{className:"tree-children"});drawMap(n,kids);branch.append(kids)}into.append(branch)});
+ drawMap(data.tree,branches);if(!data.tree.children.length)branches.append(el("div",{className:"tree-empty",textContent:"＋ Thêm event ở sảnh đầu để bắt đầu"}));flow.append(branches);diagram.append(flow);
 }
 function renderTree(){
  renderTreeDiagram();const box=$("treeEditor");box.replaceChildren();
  const draw=(parent,into)=>parent.children.forEach(n=>{
-  const d=el("details",{className:"node",open:openNodes.has(n.id)});d.ontoggle=()=>d.open?openNodes.add(n.id):openNodes.delete(n.id);const sum=el("summary",{textContent:n.label||"(chưa đặt tên)"});d.append(sum);
+  const d=el("details",{className:"node",open:openNodes.has(n.id)});d.dataset.nodeId=n.id;d.ondragover=e=>{if(wireSourceId&&wireSourceId!==n.id){e.preventDefault();d.classList.add("wire-target")}};d.ondragleave=()=>d.classList.remove("wire-target");d.ondrop=e=>{e.preventDefault();d.classList.remove("wire-target");if(wireSourceId&&wireSourceId!==n.id){const target=allNodes().find(x=>x.id===n.id),source=allNodes().find(x=>x.id===wireSourceId);if(target&&source){target.use=source.id;wireSourceId=null;renderTree()}}};
+  const sum=el("summary",{textContent:n.label||"(chưa đặt tên)"});d.append(sum);
   const field=(name,key,tag="input")=>{const i=el(tag,{value:n[key]||""});i.oninput=()=>{n[key]=i.value;if(key==="label"){sum.textContent=i.value;renderTreeDiagram()}};d.append(el("label",{textContent:name}),i)};
-  field("Tên lựa chọn","label");
-  n.type=n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text");
-  const type=el("select",{});[["text","Văn bản đánh máy"],["audio","Audio"],["video","Video"],["image","Ảnh"],["choice","Câu hỏi lựa chọn"]].forEach(([v,t])=>type.append(el("option",{value:v,textContent:t})));type.value=n.type;type.onchange=()=>{n.type=type.value;renderTree()};d.append(el("label",{textContent:"Dạng nội dung"}),type);
-  if(n.type==="text")field("Nội dung chữ","text","textarea");
-  if(n.type==="audio")field("URL audio","audio");
-  if(n.type==="video")field("URL video","video");
-  if(n.type==="image")field("URL ảnh","image");
-  if(n.type==="choice"){field("Câu hỏi","prompt","textarea");draw(n,d);d.append(el("button",{type:"button",className:"secondary",textContent:"＋ Thêm lựa chọn con",onclick:()=>addNode(n)}))}
-  d.append(el("button",{type:"button",className:"danger",textContent:"Xóa lựa chọn này",onclick:()=>{if(!confirm("Xóa nhánh này và các nhánh con?"))return;parent.children.splice(parent.children.indexOf(n),1);renderTree()}}));into.append(d);
+  field("Tên event / lựa chọn","label");
+  const wire=el("button",{type:"button",className:"wire-handle secondary",textContent:"⠿ Kéo dây để dùng nội dung này"});wire.draggable=true;wire.ondragstart=e=>{wireSourceId=n.id;e.dataTransfer.setData("text/plain",n.id);e.dataTransfer.effectAllowed="link"};wire.ondragend=()=>{wireSourceId=null;box.querySelectorAll(".wire-target").forEach(x=>x.classList.remove("wire-target"))};d.append(wire);
+  const source=allNodes().find(x=>x.id===n.use);d.append(el("p",{className:"note wire-label",textContent:n.use?"↳ Đang dùng nội dung của: "+(source?.label||"event không tồn tại"):"Chưa liên kết nội dung"}));
+  n.type=n.type||"text";const type=el("select",{});[["text","Text (mặc định)"],["audio","Audio"],["video","Video"],["image","Ảnh"],["choice","Câu hỏi lựa chọn"]].forEach(([v,t])=>type.append(el("option",{value:v,textContent:t})));type.value=n.type;type.onchange=()=>{n.type=type.value;renderTree()};d.append(el("label",{textContent:"Loại event"}),type);
+  if(!n.use){
+   if(n.type==="text")field("Nội dung chữ","text","textarea");
+   if(n.type==="audio")field("URL audio","audio");
+   if(n.type==="video")field("URL video","video");
+   if(n.type==="image")field("URL ảnh","image");
+   if(n.type==="choice"){field("Câu hỏi","prompt","textarea");draw(n,d);d.append(el("button",{type:"button",className:"secondary",textContent:"＋ Thêm lựa chọn",onclick:()=>addNode(n)}))}
+  }
+  d.append(el("button",{type:"button",className:"danger",textContent:"Xóa event này",onclick:()=>{if(!confirm("Xóa event này và các lựa chọn con?"))return;parent.children.splice(parent.children.indexOf(n),1);allNodes().forEach(x=>{if(x.use===n.id)x.use=""});renderTree()}}));into.append(d);
  });draw(data.tree,box);
 }
-function addNode(p){const n=normNode({label:"Lựa chọn mới",type:"text"});p.children.push(n);openNodes.add(p.id);openNodes.add(n.id);renderTree()}
+function addNode(p){const n=normNode({label:"Event mới",type:"text"});p.children.push(n);openNodes.add(p.id);openNodes.add(n.id);renderTree()}
 $("addRoot").onclick=()=>addNode(data.tree);
 $("previewTree").onclick=()=>{collect();persist();adminPreview=true;startViewer()};
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
