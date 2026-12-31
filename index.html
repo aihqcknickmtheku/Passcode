@@ -110,13 +110,6 @@ body.viewer-mode #previewTextTools{margin:8px 12px}
   </div>
  </details>
  <div class="panel"><h2>Media theo mốc thời gian</h2><div id="eventList"></div><button class="secondary" id="addEvent" type="button">＋ Thêm sự kiện</button></div>
- <div class="panel"><h2>Sảnh lựa chọn (phân nhánh)</h2>
-  <p class="note">Tạo cây lựa chọn nhiều tầng: mỗi lựa chọn có thể có các lựa chọn con riêng. Ví dụ A → câu hỏi tiếp theo của A → A1/A2. Câu hỏi ở sảnh đầu và câu hỏi trong từng nhánh đều chỉnh sửa được.</p>
-  <label for="treePrompt">Câu hỏi ở sảnh đầu (để trống nếu không muốn hiện)</label><input id="treePrompt" maxlength="180" placeholder="Nhập câu hỏi mở đầu…">
-  <h3 style="font-size:14px;margin:16px 0 4px">Sơ đồ rẽ nhánh — cập nhật khi chỉnh sửa</h3><div id="treeDiagram" class="tree-diagram"><div class="tree-empty">Chưa có nhánh lựa chọn.</div></div>
-  <div id="treeEditor"></div>
-  <div class="row"><button class="secondary" id="addRoot" type="button">＋ Thêm lựa chọn ở sảnh đầu</button><button class="primary" id="previewTree" type="button">Xem thử sảnh</button></div>
- </div>
  <div class="panel">
   <h2>Sao lưu và chuyển dữ liệu</h2>
   <p class="note">Xuất JSON để sao lưu danh sách, thứ tự, URL và cài đặt. File JSON không chứa các file ảnh/video cục bộ; hãy dùng URL công khai nếu muốn người khác cũng xem được.</p>
@@ -196,7 +189,7 @@ function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn d
 function renderEditor(){
  refreshTotalDuration();
  $("previewMessage").value=previewMessage;$("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;$("textHold").value=Number(data.textHold)||0;$("fullMessage").value=data.message;
- const rootPrompt=$("treePrompt");if(rootPrompt){rootPrompt.value=data.tree.prompt||"";rootPrompt.oninput=()=>{data.tree.prompt=rootPrompt.value;renderTreeDiagram()}}renderTree();const list=$("eventList");list.replaceChildren();
+ const list=$("eventList");list.replaceChildren();
  data.events.forEach((ev,i)=>{
   const card=document.createElement("div");card.className="event";
   const head=document.createElement("div");head.className="eventHead";
@@ -306,7 +299,7 @@ function nodeHasContent(n){const c=resolveNode(n),t=c.type||"text";return t==="c
 let trail=[], done=new Set(), reading=null, readingStack=[], choiceSession=null, choiceSeen=new Set(), lobbyTypingTimer=null;
 function stopLobbyTyping(){if(lobbyTypingTimer){clearInterval(lobbyTypingTimer);lobbyTypingTimer=null}}
 function typeLobbyText(elm,text){stopLobbyTyping();const value=String(text||"");elm.textContent="";let i=0;lobbyTypingTimer=setInterval(()=>{if(!elm.isConnected){stopLobbyTyping();return}elm.textContent=value.slice(0,++i);if(i>=value.length)stopLobbyTyping()},35)}
-function startViewer(){choiceSession=null;choiceSeen=new Set();if(!data.tree?.children.length){show("viewerScreen");setupViewer();return}trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;readingStack=[];show("lobby");drawLobby()}
+function startViewer(){choiceSession=null;choiceSeen=new Set();show("viewerScreen");setupViewer()}
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function stopLobbyMedia(){stopLobbyTyping();$("lobbyBody").querySelectorAll("video,audio").forEach(m=>m.pause())}
 function drawLobby(){
@@ -373,8 +366,6 @@ function renderTree(){
  });draw(data.tree,box);
 }
 function addNode(p){const n=normNode({label:"Event mới",type:"text"});p.children.push(n);openNodes.add(p.id);openNodes.add(n.id);renderTree()}
-$("addRoot").onclick=()=>addNode(data.tree);
-$("previewTree").onclick=()=>{collect();persist();adminPreview=true;startViewer()};
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
