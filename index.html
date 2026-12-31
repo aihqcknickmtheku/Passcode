@@ -159,7 +159,7 @@ function loadData(){try{const p=JSON.parse(localStorage.getItem(KEY)||"null");if
 function normalize(d){
  d.duration=Math.max(10,Math.min(7200,Number(d.duration)||120));
  d.speed=Math.max(10,Math.min(300,Number(d.speed)||45));
- d.events=Array.isArray(d.events)?d.events.map((e,i)=>({id:String(e.id||("ev"+Date.now()+i)),time:Math.max(0,Number(e.time)||0),type:["background","audio","video","caption","text"].includes(e.type)?e.type:"caption",url:String(e.url||""),caption:String(e.caption||""),text:String(e.text||""),end:Number.isFinite(Number(e.end))?Number(e.end):null,hold:Number.isFinite(Number(e.hold))&&e.hold!==null?Math.max(0,Math.min(60,Number(e.hold))):null})).sort((a,b)=>a.time-b.time):[];
+ d.events=Array.isArray(d.events)?d.events.map((e,i)=>({id:String(e.id||("ev"+Date.now()+i)),time:Math.max(0,Number(e.time)||0),type:["background","audio","video","caption","text","choice"].includes(e.type)?e.type:"caption",options:Array.isArray(e.options)?e.options.map(o=>({id:String(o.id||newId()),label:String(o.label||""),text:String(o.text||"")})):[],lockViewed:e.lockViewed!==false,url:String(e.url||""),caption:String(e.caption||""),text:String(e.text||""),end:Number.isFinite(Number(e.end))?Number(e.end):null,hold:Number.isFinite(Number(e.hold))&&e.hold!==null?Math.max(0,Math.min(60,Number(e.hold))):null})).sort((a,b)=>a.time-b.time):[];
  d.tree={id:"root",children:(d.tree?.children||[]).map(normNode)};
  return d;
 }
@@ -197,16 +197,16 @@ function renderEditor(){
   const card=document.createElement("div");card.className="event";
   const head=document.createElement("div");head.className="eventHead";
   const title=document.createElement("strong");title.textContent="Sự kiện "+(i+1);
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=({audio:"Âm thanh",video:"Video",background:"Hình nền",caption:"Chú thích",text:"Văn bản theo mốc"})[ev.type];head.append(title,tag);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({audio:"Âm thanh",video:"Video",background:"Hình nền",caption:"Chú thích",text:"Văn bản theo mốc",choice:"Sự kiện lựa chọn"})[ev.type];head.append(title,tag);
   const grid=document.createElement("div");grid.className="eventGrid";
   const tw=document.createElement("div"),tl=document.createElement("label");tl.textContent="Bắt đầu tại (giây)";
   const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>{ev.time=Math.max(0,Number(time.value)||0)});tw.append(tl,time);
   const yw=document.createElement("div"),yl=document.createElement("label");yl.textContent="Loại media";
-  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video"],["caption","Chú thích"],["text","Văn bản theo mốc"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;type.append(o)});type.value=ev.type;type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});yw.append(yl,type);grid.append(tw,yw);
-  const urlLabel=document.createElement("label");urlLabel.textContent=(ev.type==="caption"||ev.type==="text")?"URL không bắt buộc":"URL trực tiếp (JPG/PNG, MP3, MP4)";
-  const url=document.createElement("input");url.type="text";url.placeholder=ev.type==="audio"?"https://.../audio.mp3":ev.type==="video"?"https://.../video.mp4":ev.type==="background"?"https://.../image.jpg":"";url.value=ev.url;url.disabled=ev.type==="caption"||ev.type==="text";url.addEventListener("input",()=>ev.url=url.value);
+  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video"],["caption","Chú thích"],["text","Văn bản theo mốc"],["choice","Sự kiện lựa chọn"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;type.append(o)});type.value=ev.type;type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});yw.append(yl,type);grid.append(tw,yw);
+  if(ev.type==="choice"){const ql=document.createElement("label");ql.textContent="Câu hỏi / nội dung";const q=document.createElement("textarea");q.rows=2;q.value=ev.text||"";q.placeholder="Có điều gì muốn hỏi không?";q.oninput=()=>ev.text=q.value;card.append(ql,q);const ll=document.createElement("label");ll.textContent="Khóa lựa chọn đã xem";const lock=document.createElement("select");[["true","ON"],["false","OFF"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;lock.append(o)});lock.value=String(ev.lockViewed!==false);lock.onchange=()=>ev.lockViewed=lock.value==="true";card.append(ll,lock);const box=document.createElement("div");box.className="panel";(ev.options||[]).forEach((op,j)=>{const l=document.createElement("label");l.textContent="Tên lựa chọn "+(j+1);const n=document.createElement("input");n.value=op.label;n.oninput=()=>op.label=n.value;const t=document.createElement("label");t.textContent="Nội dung riêng";const c=document.createElement("textarea");c.rows=3;c.value=op.text;c.oninput=()=>op.text=c.value;const d=document.createElement("button");d.type="button";d.className="danger";d.textContent="Xóa";d.onclick=()=>{ev.options.splice(j,1);renderEditor()};box.append(l,n,t,c,d)});const add=document.createElement("button");add.type="button";add.className="secondary";add.textContent="＋ Thêm lựa chọn";add.onclick=()=>{ev.options=ev.options||[];ev.options.push({id:newId(),label:String.fromCharCode(65+ev.options.length),text:""});renderEditor()};box.append(add);card.append(box)}\n  const urlLabel=document.createElement("label");urlLabel.textContent=(ev.type==="caption"||ev.type==="text")?"URL không bắt buộc":"URL trực tiếp (JPG/PNG, MP3, MP4)";
+  const url=document.createElement("input");url.type="text";url.placeholder=ev.type==="audio"?"https://.../audio.mp3":ev.type==="video"?"https://.../video.mp4":ev.type==="background"?"https://.../image.jpg":"";url.value=ev.url;url.disabled=ev.type==="caption"||ev.type==="text"||ev.type==="choice";url.addEventListener("input",()=>ev.url=url.value);
   const fileLabel=document.createElement("label");fileLabel.textContent="Hoặc chọn file trên thiết bị (chỉ phiên này)";
-  const file=document.createElement("input");file.type="file";file.accept=ev.type==="audio"?"audio/*":ev.type==="video"?"video/*":ev.type==="background"?"image/*":"*/*";file.disabled=ev.type==="caption"||ev.type==="text";
+  const file=document.createElement("input");file.type="file";file.accept=ev.type==="audio"?"audio/*":ev.type==="video"?"video/*":ev.type==="background"?"image/*":"*/*";file.disabled=ev.type==="caption"||ev.type==="text"||ev.type==="choice";
   file.addEventListener("change",()=>{const f=file.files&&file.files[0];if(!f)return;ev.url="";ev.localFile=f;url.value="";const msg="Đã chọn "+f.name+" — chỉ dùng trong phiên trình duyệt này, không nằm trong JSON."; $("editorStatus").textContent=msg});
   const textLabel=document.createElement("label");textLabel.textContent="Nội dung văn bản tại mốc này";
   const textInput=document.createElement("textarea");textInput.rows=3;textInput.placeholder="Nhập chữ muốn xuất hiện từ thời điểm này…";textInput.value=ev.text||"";textInput.disabled=ev.type!=="text";textInput.addEventListener("input",()=>{ev.text=textInput.value;ev.end=null;endInfo.textContent="Kết thúc dự kiến: "+textEventEnd(ev).toFixed(2)+" giây"});
@@ -219,7 +219,7 @@ function renderEditor(){
   const up=document.createElement("button");up.type="button";up.className="secondary";up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[data.events[i-1],data.events[i]]=[data.events[i],data.events[i-1]];renderEditor()};
   const down=document.createElement("button");down.type="button";down.className="secondary";down.textContent="↓";down.disabled=i===data.events.length-1;down.onclick=()=>{[data.events[i+1],data.events[i]]=[data.events[i],data.events[i+1]];renderEditor()};
   const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Xóa";del.onclick=()=>{data.events.splice(i,1);renderEditor()};
-  actions.append(up,down,del);card.append(head,grid,urlLabel,url,fileLabel,file,textLabel,textInput);if(ev.type==="text")card.append(holdLabel,holdInput,endInfo);card.append(capLabel,cap,actions);list.append(card);
+  actions.append(up,down,del);card.append(head,grid,urlLabel,url,fileLabel,file);if(ev.type!=="choice")card.append(textLabel,textInput);if(ev.type==="text")card.append(holdLabel,holdInput,endInfo);card.append(capLabel,cap,actions);list.append(card);
  });
 }
 function releaseObjectUrls(){if(audioObjectUrl){URL.revokeObjectURL(audioObjectUrl);audioObjectUrl=null}if(videoObjectUrl){URL.revokeObjectURL(videoObjectUrl);videoObjectUrl=null}}
@@ -281,6 +281,7 @@ function tick(){
  $("timelineSeek").max=String(dur);$("timelineSeek").value=String(clamped);
  $("timeLabel").innerHTML=`<span>${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")}</span><span>${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}</span>`;
  applyEventsAt(clamped);
+ const ce=[...data.events].filter(e=>e.type==="choice"&&e.time<=clamped).at(-1);if(ce&&(!choiceSession||choiceSession.event.id!==ce.id)){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}choiceSession={event:ce,viewing:null,done:new Set()};show("lobby");drawLobby();return}
  if(clamped>=dur){
   // Khi timeline kết thúc, dọn chữ và media để không còn nội dung cũ trên màn hình.
   $("viewText").textContent="";
@@ -296,12 +297,12 @@ function tick(){
 }
 function allNodes(n=data.tree,out=[]){for(const c of n.children){out.push(c);allNodes(c,out)}return out}
 function resolveNode(n){const seen=new Set();while(n.use&&!seen.has(n.id)){seen.add(n.id);const t=allNodes().find(x=>x.id===n.use);if(!t)break;n=t}return n}
-let trail=[], done=new Set(), reading=null;
-function startViewer(){if(!data.tree?.children.length){show("viewerScreen");setupViewer();return}trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;show("lobby");drawLobby()}
+let trail=[], done=new Set(), reading=null, choiceSession=null;
+function startViewer(){choiceSession=null;if(!data.tree?.children.length){show("viewerScreen");setupViewer();return}trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;show("lobby");drawLobby()}
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function stopLobbyMedia(){$("lobbyBody").querySelectorAll("video,audio").forEach(m=>m.pause())}
 function drawLobby(){
- stopLobbyMedia();const body=$("lobbyBody");body.replaceChildren();
+ stopLobbyMedia();const body=$("lobbyBody");body.replaceChildren();if(choiceSession){drawChoiceLobby(body);return;}
  const top=trail.at(-1);$("lobbyBack").classList.toggle("hidden",!reading&&trail.length===1);
  if(reading){
   const c=resolveNode(reading.node);$("lobbyTitle").textContent=reading.node.label;
@@ -326,7 +327,8 @@ function drawLobby(){
  body.append(el("p",{textContent:root?"Bạn đã khám phá hết mọi hướng.":"Bạn đã xem hết phần này."}));
  body.append(el("button",{type:"button",className:"primary choice",textContent:root?"Xem lại từ đầu":"Về sảnh trước",onclick:()=>{if(root)done=new Set();else done.add(trail.pop().key);drawLobby()}}));
 }
-$("lobbyBack").onclick=()=>{if(reading)reading=null;else trail.pop();drawLobby()};
+function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.viewing){const op=choiceSession.viewing;$("lobbyTitle").textContent=op.label;body.append(el("p",{id:"lobbyText",textContent:op.text||""}));body.append(el("button",{type:"button",className:"primary choice",textContent:"Xem xong — quay lại lựa chọn",onclick:()=>{choiceSession.done.add(op.id);choiceSession.viewing=null;drawLobby()}}));return;}$("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let left=0;for(const op of ev.options||[]){const used=choiceSession.done.has(op.id);if(!used)left++;body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+op.label,disabled:used&&ev.lockViewed!==false,onclick:()=>{choiceSession.viewing=op;drawLobby()}}));}if(!left||ev.lockViewed===false)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:()=>{choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick()}})}
+$("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.viewing=null;drawLobby()}return;}if(reading)reading=null;else trail.pop();drawLobby()};
 $("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 const openNodes=new Set();
 function renderTree(){
@@ -406,7 +408,7 @@ $("timelineSeek").addEventListener("input",()=>{
 $("restart").onclick=()=>setupViewer();
 $("exitViewer").onclick=()=>{clearMedia();adminPreview=false;$("returnAdmin").classList.add("hidden");show("login");$("pass").value=""};
 $("logout").onclick=()=>{show("login");$("pass").value="";$("editorStatus").textContent=""};
-$("exportJson").onclick=()=>{collect();const clean={...data,events:data.events.map(({id,time,type,url,caption,text,end,hold})=>({id,time,type,url,caption,text,end,hold}))};downloadBlob(new Blob([JSON.stringify(clean,null,2)],{type:"application/json"}),"passcode-published.json");$("editorStatus").textContent="Đã xuất JSON. File này lưu cấu hình và URL, không nhúng media cục bộ."};
+$("exportJson").onclick=()=>{collect();const clean={...data,events:data.events.map(e=>({...e}))};downloadBlob(new Blob([JSON.stringify(clean,null,2)],{type:"application/json"}),"passcode-published.json");$("editorStatus").textContent="Đã xuất JSON. File này lưu cấu hình và URL, không nhúng media cục bộ."};
 $("importJsonBtn").onclick=()=>$("importJson").click();
 $("importJson").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.events))throw new Error("Thiếu danh sách events.");data=normalize({...clone(DEFAULT_DATA),...parsed});persist();renderEditor();$("editorStatus").textContent="Đã nhập JSON và lưu trên thiết bị này."}catch(err){$("editorStatus").textContent="Không nhập được JSON: "+err.message}finally{e.target.value=""}});
 $("resetData").onclick=()=>{if(confirm("Khôi phục nội dung mặc định? Dữ liệu đã lưu của bản thử nghiệm sẽ bị thay thế.")){data=clone(DEFAULT_DATA);persist();renderEditor();$("editorStatus").textContent="Đã khôi phục mặc định."}};
