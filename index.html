@@ -30,6 +30,24 @@ button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:in
 .choice{display:block;width:100%;margin:10px 0;padding:16px;text-align:left}button:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
 #lobbyBody img,#lobbyBody video,#lobbyBody audio{display:block;width:100%;margin:12px 0;border-radius:12px}#lobbyText{white-space:pre-wrap;font-size:19px;color:var(--text)}
 details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}details.node summary{cursor:pointer}
+.settings-option{margin:18px 0;border-bottom:1px solid var(--line);padding-bottom:12px}
+.settings-option>summary{cursor:pointer;list-style:none;font-weight:700;padding:12px 2px;color:var(--text)}
+.settings-option>summary::-webkit-details-marker{display:none}
+.settings-option>summary::after{content:"＋";float:right;color:var(--muted)}
+.settings-option[open]>summary::after{content:"−"}
+.settings-content{padding:4px 2px 10px}
+body.viewer-mode{padding:0;overflow:hidden}
+body.viewer-mode .app{width:100%;max-width:none;min-height:100dvh;height:100dvh;margin:0;border:0;border-radius:0;box-shadow:none;overflow-y:auto;overflow-x:hidden}
+body.viewer-mode #viewerScreen{min-height:100dvh;padding:0;display:flex;flex-direction:column;gap:0}
+body.viewer-mode #viewerHeading{font-size:clamp(18px,3vw,25px);margin:0;padding:12px 18px 2px}
+body.viewer-mode #viewerIntro{margin:0;padding:0 18px 8px;font-size:13px}
+body.viewer-mode .viewer{flex:1;min-height:0;height:auto;border:0;border-radius:0}
+body.viewer-mode .viewerInner{min-height:0;height:100%;padding:clamp(22px,6vw,64px)}
+body.viewer-mode .timeControls{margin:8px 14px 2px}
+body.viewer-mode .controls{margin:6px 14px max(10px,env(safe-area-inset-bottom))}
+body.viewer-mode #previewTextTools{margin:8px 12px}
+@media(max-width:560px){body.viewer-mode #viewerHeading{padding:10px 12px 2px}body.viewer-mode #viewerIntro{padding:0 12px 6px}body.viewer-mode .timeControls{margin-left:10px;margin-right:10px}body.viewer-mode .controls{margin-left:10px;margin-right:10px}}
+
 </style>
 </head>
 <body>
@@ -73,20 +91,22 @@ details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin
 <section id="editorScreen" class="hidden">
  <span class="badge">TIMELINE STUDIO · QUẢN TRỊ</span><h1>Biên tập trải nghiệm</h1>
  <p>Chữ chạy xuyên suốt; media thay đổi theo mốc thời gian. Các mục media riêng biệt vẫn được giữ, kể cả khi trùng URL.</p>
- <div class="panel">
-  <h2>Thiết lập chung</h2>
-  <label for="mainTitle">Tiêu đề</label><input id="mainTitle" maxlength="120">
-  <label for="mainIntro">Lời dẫn</label><textarea id="mainIntro" rows="2"></textarea>
-  <div class="eventGrid">
-   <div><label for="totalDuration">Tổng thời lượng media (giây, tự tính)</label><input id="totalDuration" type="number" min="10" max="7200" readonly></div>
-   <div><label for="typingSpeed">Độ trễ chữ (ms)</label><input id="typingSpeed" type="number" min="10" max="300" step="5"></div>
-   <div><label for="textHold">Nán lại thêm sau thời gian đọc (giây)</label><input id="textHold" type="number" min="0" max="60" step="0.1" value="1.5"></div>
+ <details class="settings-option">
+  <summary>⚙ Thiết lập chung</summary>
+  <div class="settings-content">
+   <label for="mainTitle">Tiêu đề</label><input id="mainTitle" maxlength="120">
+   <label for="mainIntro">Lời dẫn</label><textarea id="mainIntro" rows="2"></textarea>
+   <div class="eventGrid">
+    <div><label for="totalDuration">Tổng thời lượng media (giây, tự tính)</label><input id="totalDuration" type="number" min="10" max="7200" readonly></div>
+    <div><label for="typingSpeed">Độ trễ chữ (ms)</label><input id="typingSpeed" type="number" min="10" max="300" step="5"></div>
+    <div><label for="textHold">Nán lại thêm sau thời gian đọc (giây)</label><input id="textHold" type="number" min="0" max="60" step="0.1" value="1.5"></div>
+   </div>
+   <label for="fullMessage">Thông điệp</label><textarea id="fullMessage" rows="8" placeholder="Viết thông điệp ở đây…"></textarea>
+   <label for="previewMessage">Text riêng khi xem thử (chỉ quản trị)</label><textarea id="previewMessage" rows="3" placeholder="Để trống để dùng thông điệp chính…"></textarea>
+   <p class="note">Text này chỉ thay nội dung trong lần xem thử của quản trị, không ghi đè thông điệp chính. Muốn thêm chữ tại một thời điểm cụ thể, vào “Media theo mốc thời gian” → “Thêm sự kiện” → chọn “Văn bản theo mốc”, nhập nội dung và giây bắt đầu.</p>
+   <p class="note">Tổng thời lượng được tính từ tổng thời lượng các media âm thanh/video có thể đọc được. Nếu chưa có media hoặc trình duyệt không đọc được thời lượng, sẽ dùng mốc sự kiện cuối làm dự phòng. Độ trễ chữ là khoảng thời gian giữa các ký tự.</p>
   </div>
-  <label for="fullMessage">Thông điệp</label><textarea id="fullMessage" rows="8" placeholder="Viết thông điệp ở đây…"></textarea>
-  <label for="previewMessage">Text riêng khi xem thử (chỉ quản trị)</label><textarea id="previewMessage" rows="3" placeholder="Để trống để dùng thông điệp chính…"></textarea>
-  <p class="note">Text này chỉ thay nội dung trong lần xem thử của quản trị, không ghi đè thông điệp chính. Muốn thêm chữ tại một thời điểm cụ thể, vào “Media theo mốc thời gian” → “Thêm sự kiện” → chọn “Văn bản theo mốc”, nhập nội dung và giây bắt đầu.</p>
-  <p class="note">Tổng thời lượng được tính từ tổng thời lượng các media âm thanh/video có thể đọc được. Nếu chưa có media hoặc trình duyệt không đọc được thời lượng, sẽ dùng mốc sự kiện cuối làm dự phòng. Độ trễ chữ là khoảng thời gian giữa các ký tự.</p>
- </div>
+ </details>
  <div class="panel"><h2>Media theo mốc thời gian</h2><div id="eventList"></div><button class="secondary" id="addEvent" type="button">＋ Thêm sự kiện</button></div>
  <div class="panel"><h2>Sảnh lựa chọn (phân nhánh)</h2>
   <p class="note">Người xem thấy phần này sau khi đăng nhập. Xóa hết lựa chọn thì quay về kiểu xem timeline cũ. Ảnh, video, âm thanh: điền URL dạng media/ten-file.</p>
@@ -166,7 +186,7 @@ async function refreshTotalDuration(){
  const input=$('totalDuration');if(input)input.value=String(data.duration);
  if($('timelineSeek'))$('timelineSeek').max=String(data.duration);
 }
-function show(id){["login","viewerScreen","editorScreen","lobby"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function show(id){["login","viewerScreen","editorScreen","lobby"].forEach(x=>$(x).classList.toggle("hidden",x!==id));document.body.classList.toggle("viewer-mode",id==="viewerScreen")}
 function textEventEnd(ev){const start=Math.max(0,Number(ev.time)||0);const text=String(ev.text||"");const chars=text.length;const typing=Math.max(0.15,chars*Math.max(10,data.speed)/1000);const words=(text.trim().match(/\S+/g)||[]).length;const reading=words?Math.max(0.8,words*0.3):0;const tailHold=Number.isFinite(Number(ev.hold))&&ev.hold!==null?Math.max(0,Number(ev.hold)):Math.max(0,Number(data.textHold)||0);return Number.isFinite(Number(ev.end))&&Number(ev.end)>start?Number(ev.end):start+typing+reading+tailHold}
 function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||45));data.textHold=Math.max(0,Math.min(60,Number($("textHold").value)||0));data.message=$("fullMessage").value;data.events.sort((a,b)=>a.time-b.time)}
 function renderEditor(){
