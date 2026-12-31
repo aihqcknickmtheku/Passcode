@@ -30,6 +30,7 @@ button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:in
 .choice{display:block;width:100%;margin:10px 0;padding:16px;text-align:left}button:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
 #lobbyBody img,#lobbyBody video,#lobbyBody audio{display:block;width:100%;margin:12px 0;border-radius:12px}#lobbyText{white-space:pre-wrap;font-size:19px;color:var(--text)}
 details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}details.node summary{cursor:pointer}
+.tree-diagram{overflow-x:auto;padding:12px 4px 18px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#0a0d19}.tree-flow{display:flex;flex-direction:column;align-items:center;min-width:max-content}.tree-root{padding:12px 18px;border:1px solid var(--accent);border-radius:12px;background:#292441;font-weight:700;text-align:center;max-width:280px;white-space:pre-wrap}.tree-root:after{content:"";display:block;height:20px;width:1px;background:#77708f;margin:0 auto -32px;transform:translateY(12px)}.tree-branches{display:flex;align-items:flex-start;justify-content:center;gap:18px;padding-top:22px}.tree-branch{display:flex;flex-direction:column;align-items:center;min-width:150px;max-width:220px}.tree-node{width:100%;padding:10px;border:1px solid #625b80;border-radius:10px;background:#211f35;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}.tree-node small{display:block;color:var(--muted);font-weight:400;margin-top:5px}.tree-children{display:flex;gap:12px;align-items:flex-start;justify-content:center;border-top:1px solid #77708f;margin-top:14px;padding-top:14px}.tree-empty{color:var(--muted);font-size:12px;padding:8px}
 .settings-option{margin:18px 0;border-bottom:1px solid var(--line);padding-bottom:12px}
 .settings-option>summary{cursor:pointer;list-style:none;font-weight:700;padding:12px 2px;color:var(--text)}
 .settings-option>summary::-webkit-details-marker{display:none}
@@ -111,6 +112,7 @@ body.viewer-mode #previewTextTools{margin:8px 12px}
  <div class="panel"><h2>Sảnh lựa chọn (phân nhánh)</h2>
   <p class="note">Tạo cây lựa chọn nhiều tầng: mỗi lựa chọn có thể có các lựa chọn con riêng. Ví dụ A → câu hỏi tiếp theo của A → A1/A2. Câu hỏi ở sảnh đầu và câu hỏi trong từng nhánh đều chỉnh sửa được.</p>
   <label for="treePrompt">Câu hỏi ở sảnh đầu (để trống nếu không muốn hiện)</label><input id="treePrompt" maxlength="180" placeholder="Nhập câu hỏi mở đầu…">
+  <h3 style="font-size:14px;margin:16px 0 4px">Sơ đồ rẽ nhánh — cập nhật khi chỉnh sửa</h3><div id="treeDiagram" class="tree-diagram"><div class="tree-empty">Chưa có nhánh lựa chọn.</div></div>
   <div id="treeEditor"></div>
   <div class="row"><button class="secondary" id="addRoot" type="button">＋ Thêm lựa chọn ở sảnh đầu</button><button class="primary" id="previewTree" type="button">Xem thử sảnh</button></div>
  </div>
@@ -334,6 +336,25 @@ $("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSe
 $("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 const openNodes=new Set();
 function renderTree(){
+ const diagram=$("treeDiagram");if(diagram){
+  diagram.replaceChildren();
+  const flow=el("div",{className:"tree-flow"});
+  flow.append(el("div",{className:"tree-root",textContent:data.tree.prompt||"Sảnh lựa chọn"}));
+  const branches=el("div",{className:"tree-branches"});
+  const drawMap=(parent,into)=>{
+   (parent.children||[]).forEach(n=>{
+    const branch=el("div",{className:"tree-branch"});
+    const card=el("div",{className:"tree-node",textContent:n.label||"Lựa chọn chưa đặt tên"});
+    if(n.prompt)card.append(el("small",{textContent:n.prompt}));
+    branch.append(card);
+    if(n.children&&n.children.length){const kids=el("div",{className:"tree-children"});drawMap(n,kids);branch.append(kids)}
+    into.append(branch);
+   });
+  };
+  drawMap(data.tree,branches);
+  if(!data.tree.children.length)branches.append(el("div",{className:"tree-empty",textContent:"＋ Thêm lựa chọn ở sảnh đầu để bắt đầu"}));
+  flow.append(branches);diagram.append(flow);
+ }
  const box=$("treeEditor");box.replaceChildren();
  const draw=(parent,into)=>parent.children.forEach(n=>{
   const d=el("details",{className:"node",open:openNodes.has(n.id)});d.ontoggle=()=>d.open?openNodes.add(n.id):openNodes.delete(n.id);
