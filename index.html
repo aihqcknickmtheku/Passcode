@@ -156,7 +156,7 @@ function loadData(){try{const p=JSON.parse(localStorage.getItem(KEY)||"null");if
 function normalize(d){
  d.duration=Math.max(10,Math.min(7200,Number(d.duration)||120));
  d.speed=Math.max(10,Math.min(300,Number(d.speed)||45));
- d.events=Array.isArray(d.events)?d.events.map((e,i)=>({id:String(e.id||("ev"+Date.now()+i)),time:Math.max(0,Number(e.time)||0),type:["background","audio","video","caption","text","choice"].includes(e.type)?e.type:"caption",options:Array.isArray(e.options)?e.options.map(o=>({id:String(o.id||newId()),label:String(o.label||""),text:String(o.text||"")})):[],lockViewed:e.lockViewed!==false,url:String(e.url||""),caption:String(e.caption||""),text:String(e.text||""),end:Number.isFinite(Number(e.end))?Number(e.end):null,hold:Number.isFinite(Number(e.hold))&&e.hold!==null?Math.max(0,Math.min(60,Number(e.hold))):null})).sort((a,b)=>a.time-b.time):[];
+ d.events=Array.isArray(d.events)?d.events.map((e,i)=>({id:String(e.id||("ev"+Date.now()+i)),time:Math.max(0,Number(e.time)||0),type:["background","audio","video","caption","text","choice"].includes(e.type)?e.type:"caption",options:Array.isArray(e.options)?e.options.map(o=>({id:String(o.id||newId()),label:String(o.label||""),type:["text","image","audio","video"].includes(o.type)?o.type:"text",text:String(o.text||""),url:String(o.url||"")})):[],lockViewed:e.lockViewed!==false,url:String(e.url||""),caption:String(e.caption||""),text:String(e.text||""),end:Number.isFinite(Number(e.end))?Number(e.end):null,hold:Number.isFinite(Number(e.hold))&&e.hold!==null?Math.max(0,Math.min(60,Number(e.hold))):null})).sort((a,b)=>a.time-b.time):[];
  d.tree={id:"root",prompt:String(d.tree?.prompt??"Bạn chọn hướng nào?"),children:(d.tree?.children||[]).map(normNode)};
  return d;
 }
@@ -200,7 +200,20 @@ function renderEditor(){
   const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>{ev.time=Math.max(0,Number(time.value)||0)});tw.append(tl,time);
   const yw=document.createElement("div"),yl=document.createElement("label");yl.textContent="Loại media";
   const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video"],["caption","Chú thích"],["text","Văn bản theo mốc"],["choice","Sự kiện lựa chọn"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;type.append(o)});type.value=ev.type;type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});yw.append(yl,type);grid.append(tw,yw);
-  if(ev.type==="choice"){const ql=document.createElement("label");ql.textContent="Câu hỏi / nội dung";const q=document.createElement("textarea");q.rows=2;q.value=ev.text||"";q.placeholder="Có điều gì muốn hỏi không?";q.oninput=()=>ev.text=q.value;card.append(ql,q);const ll=document.createElement("label");ll.textContent="Khóa lựa chọn đã xem";const lock=document.createElement("select");[["true","ON"],["false","OFF"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;lock.append(o)});lock.value=String(ev.lockViewed!==false);lock.onchange=()=>ev.lockViewed=lock.value==="true";card.append(ll,lock);const box=document.createElement("div");box.className="panel";(ev.options||[]).forEach((op,j)=>{const l=document.createElement("label");l.textContent="Tên lựa chọn "+(j+1);const n=document.createElement("input");n.value=op.label;n.oninput=()=>op.label=n.value;const t=document.createElement("label");t.textContent="Nội dung riêng";const c=document.createElement("textarea");c.rows=3;c.value=op.text;c.oninput=()=>op.text=c.value;const d=document.createElement("button");d.type="button";d.className="danger";d.textContent="Xóa";d.onclick=()=>{ev.options.splice(j,1);renderEditor()};box.append(l,n,t,c,d)});const add=document.createElement("button");add.type="button";add.className="secondary";add.textContent="＋ Thêm lựa chọn";add.onclick=()=>{ev.options=ev.options||[];ev.options.push({id:newId(),label:String.fromCharCode(65+ev.options.length),text:""});renderEditor()};box.append(add);card.append(box)}
+  if(ev.type==="choice"){
+   const ql=document.createElement("label");ql.textContent="Câu hỏi / nội dung hiển thị trước khi chọn";const q=document.createElement("textarea");q.rows=2;q.value=ev.text||"";q.placeholder="Có điều gì muốn hỏi không?";q.oninput=()=>ev.text=q.value;card.append(ql,q);
+   const ll=document.createElement("label");ll.textContent="Khóa lựa chọn đã xem";const lock=document.createElement("select");[["true","ON"],["false","OFF"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;lock.append(o)});lock.value=String(ev.lockViewed!==false);lock.onchange=()=>ev.lockViewed=lock.value==="true";card.append(ll,lock);
+   const box=document.createElement("div");box.className="panel";
+   (ev.options||[]).forEach((op,j)=>{
+    const title=document.createElement("strong");title.textContent="Phương án "+(j+1);box.append(title);
+    const l=document.createElement("label");l.textContent="Tên option (chỉ dùng làm nút chọn)";const n=document.createElement("input");n.value=op.label;n.oninput=()=>op.label=n.value;
+    const tl=document.createElement("label");tl.textContent="Loại nội dung sau khi chọn";const mt=document.createElement("select");[["text","Text"],["image","Ảnh"],["audio","Audio"],["video","Video"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;mt.append(o)});mt.value=op.type||"text";mt.onchange=()=>{op.type=mt.value;renderEditor()};box.append(l,n,tl,mt);
+    if((op.type||"text")==="text"){const t=document.createElement("label");t.textContent="Nội dung text";const c=document.createElement("textarea");c.rows=3;c.value=op.text||"";c.oninput=()=>op.text=c.value;box.append(t,c)}
+    else{const ul=document.createElement("label");ul.textContent="URL media";const u=document.createElement("input");u.type="url";u.placeholder=op.type==="image"?"https://.../image.jpg":op.type==="audio"?"https://.../audio.mp3":"https://.../video.mp4";u.value=op.url||"";u.oninput=()=>op.url=u.value;box.append(ul,u)}
+    const d=document.createElement("button");d.type="button";d.className="danger";d.textContent="Xóa option";d.onclick=()=>{ev.options.splice(j,1);renderEditor()};box.append(d);
+   });
+   const add=document.createElement("button");add.type="button";add.className="secondary";add.textContent="＋ Thêm lựa chọn";add.onclick=()=>{ev.options=ev.options||[];ev.options.push({id:newId(),label:String.fromCharCode(65+ev.options.length),type:"text",text:"",url:""});renderEditor()};box.append(add);card.append(box)
+  }
   const urlLabel=document.createElement("label");urlLabel.textContent=(ev.type==="caption"||ev.type==="text")?"URL không bắt buộc":"URL trực tiếp (JPG/PNG, MP3, MP4)";
   const url=document.createElement("input");url.type="text";url.placeholder=ev.type==="audio"?"https://.../audio.mp3":ev.type==="video"?"https://.../video.mp4":ev.type==="background"?"https://.../image.jpg":"";url.value=ev.url;url.disabled=ev.type==="caption"||ev.type==="text"||ev.type==="choice";url.addEventListener("input",()=>ev.url=url.value);
   const fileLabel=document.createElement("label");fileLabel.textContent="Hoặc chọn file trên thiết bị (chỉ phiên này)";
@@ -241,7 +254,7 @@ function clearActiveMedia(){
  const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.load();a.load();v.style.opacity="0";a.classList.add("hidden");
 }
 function applyEventsAt(seconds, autoplay=true){
- let chosen=null;for(const ev of data.events.filter(e=>e.type!=="text")){if(ev.time<=seconds)chosen=ev;else break}
+ let chosen=null;for(const ev of data.events.filter(e=>e.type!=="text"&&e.type!=="choice")){if(ev.time<=seconds)chosen=ev;else break}
  if((chosen?.id||null)===currentEventId)return;
  clearActiveMedia();currentEventId=chosen?.id||null;
  const v=$("visualMedia"),a=$("ambientAudio");
@@ -278,8 +291,15 @@ function tick(){
  $("progress").style.width=(clamped/dur*100)+"%";
  $("timelineSeek").max=String(dur);$("timelineSeek").value=String(clamped);
  $("timeLabel").innerHTML=`<span>${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")}</span><span>${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}</span>`;
+ const pendingChoice=data.events.find(e=>e.type==="choice"&&e.time<=clamped&&!choiceSeen.has(e.id));
+ const activeTimedText=[...data.events].filter(e=>e.type==="text"&&e.time<=clamped).at(-1);
+ const globalTextDone=msg.length===0||clamped*1000/Math.max(10,data.speed)>=msg.length;
+ const timedTextDone=!activeTimedText||clamped>=textEventEnd(activeTimedText);
+ if(pendingChoice&&globalTextDone&&timedTextDone){
+  choiceSeen.add(pendingChoice.id);paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}
+  elapsed=Math.max(elapsed,pendingChoice.time);choiceSession={event:pendingChoice,viewing:null,done:new Set()};show("lobby");drawLobby();return;
+ }
  applyEventsAt(clamped);
- const ce=[...data.events].filter(e=>e.type==="choice"&&e.time<=clamped).at(-1);if(ce&&!choiceSeen.has(ce.id)){choiceSeen.add(ce.id);paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}choiceSession={event:ce,viewing:null,done:new Set()};show("lobby");drawLobby();return}
  if(clamped>=dur){
   // Khi timeline kết thúc, dọn chữ và media để không còn nội dung cũ trên màn hình.
   $("viewText").textContent="";
@@ -333,7 +353,31 @@ function drawLobby(){
  body.append(el("p",{textContent:root?"Bạn đã khám phá hết mọi hướng.":"Bạn đã xem hết phần này."}));
  body.append(el("button",{type:"button",className:"primary choice",textContent:root?"Xem lại từ đầu":"Về sảnh trước",onclick:()=>{if(root)done=new Set();else done.add(trail.pop().key);drawLobby()}}));
 }
-function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.viewing){const op=choiceSession.viewing;$("lobbyTitle").textContent=op.label;body.append(el("p",{id:"lobbyText",textContent:op.text||""}));return;}$("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let left=0;for(const op of ev.options||[]){const used=choiceSession.done.has(op.id);if(!used)left++;body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+op.label,disabled:used&&ev.lockViewed!==false,onclick:()=>{choiceSession.viewing=op;drawLobby()}}));}if(!left)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:()=>{choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick()}}));}
+function drawChoiceLobby(body){
+ const session=choiceSession,ev=session.event;
+ $("lobbyBack").classList.add("hidden");$("lobbyExit").classList.add("hidden");
+ if(session.viewing){
+  const op=session.viewing,type=op.type||"text";$("lobbyTitle").textContent="";
+  const continueButton=()=>{if(!body.querySelector("[data-choice-continue]"))body.append(el("button",{type:"button",className:"primary choice","data-choice-continue":"1",textContent:"Tiếp tục timeline",onclick:resumeAfterChoice}))};
+  if(type==="text"){
+   const p=el("p",{id:"lobbyText"});body.append(p);const value=String(op.text||"");p.textContent="";let i=0;
+   stopLobbyTyping();lobbyTypingTimer=setInterval(()=>{if(!p.isConnected){stopLobbyTyping();return}p.textContent=value.slice(0,++i);if(i>=value.length){stopLobbyTyping();continueButton()}},35);
+   if(!value.length)continueButton();
+  }else if(type==="image"){if(op.url)body.append(el("img",{src:op.url,alt:""}));continueButton()}
+  else if(type==="audio"||type==="video"){
+   if(op.url){const media=el(type,{src:op.url,controls:true,playsInline:true,autoplay:true});body.append(media);media.addEventListener("ended",continueButton,{once:true})}
+   else continueButton();
+  }else continueButton();
+  return;
+ }
+ $("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let remaining=0;
+ for(const op of ev.options||[]){const used=session.done.has(op.id);if(!used)remaining++;body.append(el("button",{type:"button",className:"secondary choice",textContent:op.label||"Lựa chọn",disabled:used&&ev.lockViewed!==false,onclick:()=>{session.done.add(op.id);session.viewing=op;drawLobby()}}))}
+ if(!remaining)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:resumeAfterChoice}));
+}
+function resumeAfterChoice(){
+ stopLobbyTyping();$("lobbyBody").querySelectorAll("audio,video").forEach(m=>m.pause());
+ choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick();
+}
 $("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.done.add(choiceSession.viewing.id);choiceSession.viewing=null;drawLobby()}return;}if(reading){reading=readingStack.pop()||null;}else trail.pop();drawLobby()};
 $("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 const openNodes=new Set();
