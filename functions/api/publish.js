@@ -42,7 +42,7 @@ export async function onRequestPost({ request, env }) {
     const current = await fetch(api, { headers });
     if (!current.ok) throw new Error("Không đọc được file hiện tại trên GitHub (" + current.status + ").");
     const file = await current.json();
-    const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(content)));
+    const bytes = new TextEncoder().encode(content);\n    let binary = "";\n    for (let offset = 0; offset < bytes.length; offset += 0x8000) {\n      binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));\n    }\n    const encoded = btoa(binary);
     const update = await fetch(api, {
       method: "PUT",
       headers,
