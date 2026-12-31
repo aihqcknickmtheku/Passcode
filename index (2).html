@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a14">
+<title>Passcode — Timeline Studio (bản thử nghiệm)</title>
+<style>
+:root{color-scheme:dark;--bg:#090a14;--panel:#141629;--panel2:#0d1020;--accent:#c2aaff;--text:#f4f0ff;--muted:#a7abc4;--line:#37334f}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#282344 0,var(--bg) 65%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);padding:12px}
+.app{width:min(100%,1000px);margin:auto;border:1px solid var(--line);border-radius:22px;background:#111425f5;overflow:hidden;box-shadow:0 25px 90px #0008}
+section{padding:clamp(18px,4vw,34px)}.hidden{display:none!important}.orb{height:48px;width:48px;display:grid;place-items:center;border-radius:15px;background:#292441;color:#e2d7ff;font-size:24px;margin-bottom:18px}
+h1{font-size:clamp(25px,4vw,34px);margin:0 0 10px}h2{font-size:18px;margin:0 0 12px}p{color:var(--muted);line-height:1.6}
+label{display:block;font-size:12px;color:#d6d1eb;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid #494663;border-radius:10px;background:#0a0d19;color:var(--text);font:inherit;outline:none}
+textarea{min-height:90px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+button{padding:10px 13px;border-radius:10px;border:1px solid transparent;font:inherit;font-weight:650;cursor:pointer}.primary{background:var(--accent);color:#171326}.secondary{background:#211f35;color:#e4dfff;border-color:#494361}.danger{background:#3a202f;color:#ffdbe4;border-color:#674052}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}.badge{display:inline-block;padding:5px 9px;border-radius:99px;background:#292441;color:#ded5ff;font-size:11px;letter-spacing:.08em;margin-bottom:12px}
+.note{font-size:12px;color:#858eae}.status{font-size:13px;color:#ffb6c4;min-height:20px;margin-top:8px;white-space:pre-wrap}.panel{border:1px solid var(--line);border-radius:14px;padding:15px;background:var(--panel2);margin:15px 0}
+.viewer{position:relative;min-height:65vh;overflow:hidden;background:#070811;border-radius:16px;border:1px solid #343149;isolation:isolate}
+#visualLayer{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%);background-size:cover;background-position:center}
+#visualMedia{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:0;pointer-events:auto}
+.viewerInner{position:relative;z-index:2;min-height:65vh;padding:clamp(18px,5vw,42px);display:flex;flex-direction:column;justify-content:center}
+#viewTitle{font-size:clamp(22px,4vw,32px);margin:0 0 14px}#viewText{font-size:clamp(19px,3.4vw,28px);line-height:1.85;white-space:pre-wrap;text-shadow:0 2px 18px #000;min-height:2em}
+#viewCaption{font-size:14px;min-height:1.4em;color:#e0dbef;text-shadow:0 2px 12px #000}
+.timeline{height:7px;border-radius:9px;background:#343149;margin:12px 0 7px;overflow:hidden;cursor:pointer}.timeline div{height:100%;width:0;background:var(--accent);pointer-events:none}.timeControls{margin:10px 2px 4px}.timeControls input[type=range]{width:100%;padding:0;height:18px;accent-color:var(--accent);cursor:pointer}.timeControls .note{display:flex;justify-content:space-between;gap:10px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.controls button{flex:1}
+.event{border:1px solid #3b3854;border-radius:12px;padding:13px;margin:10px 0;background:#141629}
+.eventGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.eventHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.tag{font-size:11px;border-radius:99px;background:#292441;padding:4px 8px;color:#ded5ff}
+@media(max-width:560px){body{padding:6px}.eventGrid{grid-template-columns:1fr}.viewer,.viewerInner{min-height:62vh}.controls button{min-width:28%}}
+.choice{display:block;width:100%;margin:10px 0;padding:16px;text-align:left}button:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
+#lobbyBody img,#lobbyBody video,#lobbyBody audio{display:block;width:100%;margin:12px 0;border-radius:12px}#lobbyText{white-space:pre-wrap;font-size:19px;color:var(--text)}
+details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}details.node summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main class="app">
+<section id="login">
+ <div class="orb">⌑</div><h1>Một cánh cửa đang chờ bạn.</h1>
+ <p>Nhập passcode để mở chế độ xem hoặc quản trị.</p>
+ <form id="loginForm"><label for="pass">PASSCODE</label><input id="pass" type="password" autocomplete="off" placeholder="Nhập passcode…" required>
+ <div class="row" style="margin-top:10px"><button class="primary" type="submit">Mở cánh cửa</button></div></form>
+ <div id="loginStatus" class="status" role="status"></div>
+ <p class="note">Chỉ người được cấp passcode mới đọc được câu chuyện.</p>
+</section>
+
+<section id="viewerScreen" class="hidden">
+ <span class="badge">CHẾ ĐỘ XEM</span><h1 id="viewerHeading">Một lời nhắn dành cho bạn</h1>
+ <p id="viewerIntro">Hãy dành thời gian để cảm nhận từng khoảnh khắc.</p>
+ <div class="viewer">
+  <div id="visualLayer"></div><video id="visualMedia" playsinline muted></video>
+  <div class="viewerInner">
+   <h2 id="viewTitle"></h2><div><span id="viewText"></span></div>
+   <p id="viewCaption"></p><audio id="ambientAudio" class="hidden" controls style="width:100%;margin-top:12px"></audio>
+  </div>
+ </div>
+ <div id="previewTextTools" class="panel hidden">
+  <h2>Thêm text ngay tại mốc đang xem</h2>
+  <p class="note">Chỉ dành cho quản trị khi xem thử. Tạm dừng ở mốc mong muốn rồi nhập chữ. Sự kiện sẽ được thêm vào timeline quản trị tại đúng mốc này; thời điểm kết thúc tự ước tính theo số ký tự × độ trễ chữ.</p>
+  <label for="quickPreviewText">Nội dung text</label><textarea id="quickPreviewText" rows="2" placeholder="Nhập text muốn thêm ngay tại đây…"></textarea>
+  <label for="quickTextHold">Nán lại thêm sau thời gian đọc (giây; để trống dùng thiết lập chung)</label><input id="quickTextHold" type="number" min="0" max="60" step="0.1" placeholder="Dùng thiết lập chung">
+  <button class="primary" id="addQuickPreviewText" type="button">＋ Thêm sự kiện text tại mốc hiện tại</button>
+  <p id="quickPreviewStatus" class="note" role="status"></p>
+ </div>
+ <div class="timeControls"><div class="timeline" id="timelineBar"><div id="progress"></div></div><input id="timelineSeek" type="range" min="0" max="120" step="0.1" value="0" aria-label="Tua thời gian xem"><div id="timeLabel" class="note"><span>00:00</span><span>00:00</span></div></div>
+ <div class="controls"><button class="secondary hidden" id="returnAdmin" type="button">← Quay lại quản trị</button><button class="secondary" id="playPause">Tạm dừng</button><button class="primary" id="restart">Phát lại từ đầu</button><button class="secondary" id="exitViewer">Thoát</button></div>
+ <p class="note">Nếu trình duyệt chặn tự phát, nhấn nút phát trên trình điều khiển media.</p>
+</section>
+
+<section id="lobby" class="hidden">
+ <h1 id="lobbyTitle"></h1><div id="lobbyBody"></div>
+ <div class="row" style="margin-top:14px"><button class="secondary" id="lobbyBack" type="button">← Quay lại</button><button class="secondary" id="lobbyExit" type="button">Thoát</button></div>
+</section>
+
+<section id="editorScreen" class="hidden">
+ <span class="badge">TIMELINE STUDIO · QUẢN TRỊ</span><h1>Biên tập trải nghiệm</h1>
+ <p>Chữ chạy xuyên suốt; media thay đổi theo mốc thời gian. Các mục media riêng biệt vẫn được giữ, kể cả khi trùng URL.</p>
+ <div class="panel">
+  <h2>Thiết lập chung</h2>
+  <label for="mainTitle">Tiêu đề</label><input id="mainTitle" maxlength="120">
+  <label for="mainIntro">Lời dẫn</label><textarea id="mainIntro" rows="2"></textarea>
+  <div class="eventGrid">
+   <div><label for="totalDuration">Tổng thời lượng media (giây, tự tính)</label><input id="totalDuration" type="number" min="10" max="7200" readonly></div>
+   <div><label for="typingSpeed">Độ trễ chữ (ms)</label><input id="typingSpeed" type="number" min="10" max="300" step="5"></div>
+   <div><label for="textHold">Nán lại thêm sau thời gian đọc (giây)</label><input id="textHold" type="number" min="0" max="60" step="0.1" value="1.5"></div>
+  </div>
+  <label for="fullMessage">Thông điệp</label><textarea id="fullMessage" rows="8" placeholder="Viết thông điệp ở đây…"></textarea>
+  <label for="previewMessage">Text riêng khi xem thử (chỉ quản trị)</label><textarea id="previewMessage" rows="3" placeholder="Để trống để dùng thông điệp chính…"></textarea>
+  <p class="note">Text này chỉ thay nội dung trong lần xem thử của quản trị, không ghi đè thông điệp chính. Muốn thêm chữ tại một thời điểm cụ thể, vào “Media theo mốc thời gian” → “Thêm sự kiện” → chọn “Văn bản theo mốc”, nhập nội dung và giây bắt đầu.</p>
+  <p class="note">Tổng thời lượng được tính từ tổng thời lượng các media âm thanh/video có thể đọc được. Nếu chưa có media hoặc trình duyệt không đọc được thời lượng, sẽ dùng mốc sự kiện cuối làm dự phòng. Độ trễ chữ là khoảng thời gian giữa các ký tự.</p>
+ </div>
+ <div class="panel"><h2>Media theo mốc thời gian</h2><div id="eventList"></div><button class="secondary" id="addEvent" type="button">＋ Thêm sự kiện</button></div>
+ <div class="panel"><h2>Sảnh lựa chọn (phân nhánh)</h2>
+  <p class="note">Người xem thấy phần này sau khi đăng nhập. Xóa hết lựa chọn thì quay về kiểu xem timeline cũ. Ảnh, video, âm thanh: điền URL dạng media/ten-file.</p>
+  <div id="treeEditor"></div>
+  <div class="row"><button class="secondary" id="addRoot" type="button">＋ Thêm lựa chọn ở sảnh đầu</button><button class="primary" id="previewTree" type="button">Xem thử sảnh</button></div>
+ </div>
+ <div class="panel">
+  <h2>Sao lưu và chuyển dữ liệu</h2>
+  <p class="note">Xuất JSON để sao lưu danh sách, thứ tự, URL và cài đặt. File JSON không chứa các file ảnh/video cục bộ; hãy dùng URL công khai nếu muốn người khác cũng xem được.</p>
+  <div class="row">
+   <button class="secondary" id="exportJson" type="button">Xuất JSON</button>
+   <button class="secondary" id="importJsonBtn" type="button">Nhập JSON</button>
+   <button class="danger" id="resetData" type="button">Khôi phục mặc định</button>
+  </div>
+  <input id="importJson" type="file" accept=".json,application/json" class="hidden">
+ </div>
+ <div class="panel"><h2>Xuất bản cho người xem</h2>
+  <p class="note">Đặt passcode người xem (nên từ 8 ký tự), tải file content.enc rồi đưa lên repo, cạnh index.html. Video, audio, ảnh: đưa vào thư mục media/ và điền URL dạng media/ten-file.mp4.</p>
+  <label for="viewerPass">Passcode người xem</label><input id="viewerPass" type="text" autocomplete="off">
+  <div class="row" style="margin-top:10px"><button class="primary" id="publish" type="button">Tải content.enc</button></div>
+ </div>
+ <div class="row"><button class="primary" id="saveContent" type="button">Lưu trên thiết bị</button><button class="secondary" id="preview" type="button">Xem thử</button><button class="danger" id="logout" type="button">Đăng xuất</button></div>
+ <div id="editorStatus" class="status"></div>
+ <p class="note">Lưu trên thiết bị này không tự đồng bộ sang điện thoại khác. Để cập nhật cho mọi người xem cùng một nội dung, cần xuất bản JSON lên nơi lưu trữ công khai và để website đọc file đó.</p>
+</section>
+</main>
+<script>
+/* Bản thử nghiệm độc lập. Có thể đổi hai mã bên dưới trước khi sử dụng. */
+const EDITOR_PASSCODE = "5678";
+const ALLOW_NEAR_VIEWER_PASS = false;
+const MAX_EDIT_DISTANCE = 1;
+const KEY = "passcode_timeline_studio_test_v2";
+const DEFAULT_DATA = {
+ title:"Một lời nhắn dành cho bạn",
+ intro:"Hãy dành thời gian để cảm nhận từng khoảnh khắc.",
+ duration:120, speed:45, textHold:1.5,
+ message:"Có những điều không thể nói hết trong một lần.\n\nMình muốn bạn đọc chậm lại, để mỗi câu có thời gian ở lại lâu hơn.\n\nĐôi khi, một âm thanh hay một khung hình có thể nói thay những điều lời nói chưa làm được.",
+ tree:{id:"root",children:[["toi","Kẻ tồi",[["btkg","BTKG (A)"],["dao","ĐẠO (B)"]]],["tot","Người tốt",[["b1","Câu hỏi B1"],["b2","Câu hỏi B2"]]]].map(([id,label,c])=>({id,label,text:"Nội dung mẫu: "+label,children:c.map(([i,l])=>({id:i,label:l,text:"Nội dung mẫu: "+l,children:[]}))}))},
+ events:[
+  {id:"ev1",time:8,type:"background",url:"",caption:""},
+  {id:"ev2",time:25,type:"audio",url:"",caption:"Một giai điệu cho khoảnh khắc này."},
+  {id:"ev3",time:55,type:"video",url:"",caption:""},
+  {id:"ev4",time:85,type:"background",url:"",caption:""}
+ ]
+};
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+let data=loadData(), frame=null, startAt=0, elapsed=0, paused=false, currentEventId=null, audioObjectUrl=null, videoObjectUrl=null, adminPreview=false, previewMessage="", quickPreviewEvent=null;
+function loadData(){try{const p=JSON.parse(localStorage.getItem(KEY)||"null");if(p&&typeof p==="object")return normalize({...clone(DEFAULT_DATA),...p});}catch(e){}return clone(DEFAULT_DATA)}
+function normalize(d){
+ d.duration=Math.max(10,Math.min(7200,Number(d.duration)||120));
+ d.speed=Math.max(10,Math.min(300,Number(d.speed)||45));
+ d.events=Array.isArray(d.events)?d.events.map((e,i)=>({id:String(e.id||("ev"+Date.now()+i)),time:Math.max(0,Number(e.time)||0),type:["background","audio","video","caption","text"].includes(e.type)?e.type:"caption",url:String(e.url||""),caption:String(e.caption||""),text:String(e.text||""),end:Number.isFinite(Number(e.end))?Number(e.end):null,hold:Number.isFinite(Number(e.hold))&&e.hold!==null?Math.max(0,Math.min(60,Number(e.hold))):null})).sort((a,b)=>a.time-b.time):[];
+ d.tree={id:"root",children:(d.tree?.children||[]).map(normNode)};
+ return d;
+}
+function normNode(n){const o={id:String(n.id||newId()),label:String(n.label||""),use:String(n.use||"")};for(const k of ["text","image","video","audio"])o[k]=String(n[k]||"");o.children=(n.children||[]).map(normNode);return o}
+function newId(){return "n"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){return false}}
+function readMediaDuration(ev){return new Promise(resolve=>{let src=ev.url||'';let temporary=false;if(ev.localFile){src=URL.createObjectURL(ev.localFile);temporary=true}if(!src)return resolve(0);const el=document.createElement(ev.type==='audio'?'audio':'video');let done=false;const finish=n=>{if(done)return;done=true;el.removeAttribute('src');el.load();if(temporary)URL.revokeObjectURL(src);resolve(Number.isFinite(n)&&n>0?n:0)};el.preload='metadata';el.onloadedmetadata=()=>finish(el.duration);el.onerror=()=>finish(0);el.src=src;setTimeout(()=>finish(0),8000)})}
+async function refreshTotalDuration(){
+ const media=data.events.filter(e=>['audio','video'].includes(e.type));
+ const durations=await Promise.all(media.map(e=>readMediaDuration(e)));
+ // Mọi sự kiện dùng chung một timeline: lấy thời điểm kết thúc xa nhất, không cộng dồn thời lượng media.
+ const ends=data.events.map(e=>{
+  const start=Math.max(0,Number(e.time)||0);
+  if(!['audio','video'].includes(e.type))return start;
+  const i=media.indexOf(e),d=durations[i]||0;
+  return d>0?start+d:start;
+ });
+ const lastEnd=Math.max(0,...ends);
+ const hasReadableMedia=durations.some(d=>d>0);
+ // Khi đọc được thời lượng media, chốt timeline đúng tại media kết thúc muộn nhất.
+ // Nếu nguồn không cung cấp metadata, dùng mốc sự kiện cuối làm dự phòng thay vì mặc định 120 giây.
+ const calculated=hasReadableMedia?lastEnd:(lastEnd>0?lastEnd+1:10);
+ data.duration=Math.max(10,Math.min(7200,Math.ceil(calculated)));
+ const input=$('totalDuration');if(input)input.value=String(data.duration);
+ if($('timelineSeek'))$('timelineSeek').max=String(data.duration);
+}
+function show(id){["login","viewerScreen","editorScreen","lobby"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function textEventEnd(ev){const start=Math.max(0,Number(ev.time)||0);const text=String(ev.text||"");const chars=text.length;const typing=Math.max(0.15,chars*Math.max(10,data.speed)/1000);const words=(text.trim().match(/\S+/g)||[]).length;const reading=words?Math.max(0.8,words*0.3):0;const tailHold=Number.isFinite(Number(ev.hold))&&ev.hold!==null?Math.max(0,Number(ev.hold)):Math.max(0,Number(data.textHold)||0);return Number.isFinite(Number(ev.end))&&Number(ev.end)>start?Number(ev.end):start+typing+reading+tailHold}
+function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||45));data.textHold=Math.max(0,Math.min(60,Number($("textHold").value)||0));data.message=$("fullMessage").value;data.events.sort((a,b)=>a.time-b.time)}
+function renderEditor(){
+ refreshTotalDuration();
+ $("previewMessage").value=previewMessage;$("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;$("textHold").value=Number(data.textHold)||0;$("fullMessage").value=data.message;
+ renderTree();const list=$("eventList");list.replaceChildren();
+ data.events.forEach((ev,i)=>{
+  const card=document.createElement("div");card.className="event";
+  const head=document.createElement("div");head.className="eventHead";
+  const title=document.createElement("strong");title.textContent="Sự kiện "+(i+1);
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=({audio:"Âm thanh",video:"Video",background:"Hình nền",caption:"Chú thích",text:"Văn bản theo mốc"})[ev.type];head.append(title,tag);
+  const grid=document.createElement("div");grid.className="eventGrid";
+  const tw=document.createElement("div"),tl=document.createElement("label");tl.textContent="Bắt đầu tại (giây)";
+  const time=document.createElement("input");time.type="number";time.min=0;time.max=data.duration;time.value=ev.time;time.addEventListener("input",()=>{ev.time=Math.max(0,Number(time.value)||0)});tw.append(tl,time);
+  const yw=document.createElement("div"),yl=document.createElement("label");yl.textContent="Loại media";
+  const type=document.createElement("select");[["background","Hình nền"],["audio","Âm thanh"],["video","Video"],["caption","Chú thích"],["text","Văn bản theo mốc"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;type.append(o)});type.value=ev.type;type.addEventListener("change",()=>{ev.type=type.value;renderEditor()});yw.append(yl,type);grid.append(tw,yw);
+  const urlLabel=document.createElement("label");urlLabel.textContent=(ev.type==="caption"||ev.type==="text")?"URL không bắt buộc":"URL trực tiếp (JPG/PNG, MP3, MP4)";
+  const url=document.createElement("input");url.type="text";url.placeholder=ev.type==="audio"?"https://.../audio.mp3":ev.type==="video"?"https://.../video.mp4":ev.type==="background"?"https://.../image.jpg":"";url.value=ev.url;url.disabled=ev.type==="caption"||ev.type==="text";url.addEventListener("input",()=>ev.url=url.value);
+  const fileLabel=document.createElement("label");fileLabel.textContent="Hoặc chọn file trên thiết bị (chỉ phiên này)";
+  const file=document.createElement("input");file.type="file";file.accept=ev.type==="audio"?"audio/*":ev.type==="video"?"video/*":ev.type==="background"?"image/*":"*/*";file.disabled=ev.type==="caption"||ev.type==="text";
+  file.addEventListener("change",()=>{const f=file.files&&file.files[0];if(!f)return;ev.url="";ev.localFile=f;url.value="";const msg="Đã chọn "+f.name+" — chỉ dùng trong phiên trình duyệt này, không nằm trong JSON."; $("editorStatus").textContent=msg});
+  const textLabel=document.createElement("label");textLabel.textContent="Nội dung văn bản tại mốc này";
+  const textInput=document.createElement("textarea");textInput.rows=3;textInput.placeholder="Nhập chữ muốn xuất hiện từ thời điểm này…";textInput.value=ev.text||"";textInput.disabled=ev.type!=="text";textInput.addEventListener("input",()=>{ev.text=textInput.value;ev.end=null;endInfo.textContent="Kết thúc dự kiến: "+textEventEnd(ev).toFixed(2)+" giây"});
+  const holdLabel=document.createElement("label");holdLabel.textContent="Nán lại thêm sau thời gian đọc (giây; để trống dùng thiết lập chung)";
+  const holdInput=document.createElement("input");holdInput.type="number";holdInput.min="0";holdInput.max="60";holdInput.step="0.1";holdInput.placeholder="Chung: "+(Number(data.textHold)||0)+" giây";holdInput.value=ev.hold===null||ev.hold===undefined?"":String(ev.hold);holdInput.disabled=ev.type!=="text";holdInput.addEventListener("input",()=>{ev.hold=holdInput.value.trim()===""?null:Math.max(0,Math.min(60,Number(holdInput.value)||0));ev.end=null;endInfo.textContent="Kết thúc dự kiến: "+textEventEnd(ev).toFixed(2)+" giây"});
+  const endInfo=document.createElement("p");endInfo.className="note";endInfo.textContent=ev.type==="text"?"Kết thúc dự kiến: "+textEventEnd(ev).toFixed(2)+" giây":"";
+  const capLabel=document.createElement("label");capLabel.textContent="Chú thích (tùy chọn)";
+  const cap=document.createElement("input");cap.type="text";cap.maxLength=300;cap.value=ev.caption;cap.placeholder="Một câu ngắn…";cap.addEventListener("input",()=>ev.caption=cap.value);
+  const actions=document.createElement("div");actions.className="row";
+  const up=document.createElement("button");up.type="button";up.className="secondary";up.textContent="↑";up.disabled=i===0;up.onclick=()=>{[data.events[i-1],data.events[i]]=[data.events[i],data.events[i-1]];renderEditor()};
+  const down=document.createElement("button");down.type="button";down.className="secondary";down.textContent="↓";down.disabled=i===data.events.length-1;down.onclick=()=>{[data.events[i+1],data.events[i]]=[data.events[i],data.events[i+1]];renderEditor()};
+  const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="Xóa";del.onclick=()=>{data.events.splice(i,1);renderEditor()};
+  actions.append(up,down,del);card.append(head,grid,urlLabel,url,fileLabel,file,textLabel,textInput);if(ev.type==="text")card.append(holdLabel,holdInput,endInfo);card.append(capLabel,cap,actions);list.append(card);
+ });
+}
+function releaseObjectUrls(){if(audioObjectUrl){URL.revokeObjectURL(audioObjectUrl);audioObjectUrl=null}if(videoObjectUrl){URL.revokeObjectURL(videoObjectUrl);videoObjectUrl=null}}
+function clearMedia(){
+ if(frame!==null){cancelAnimationFrame(frame);frame=null}
+ const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.load();a.load();v.style.opacity="0";a.classList.add("hidden");
+ $("visualLayer").style.backgroundImage="";$("visualLayer").style.background="radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%)";$("viewCaption").textContent="";
+ releaseObjectUrls();currentEventId=null;
+}
+function mediaUrl(ev){
+ if(ev.localFile){const u=URL.createObjectURL(ev.localFile);if(ev.type==="audio")audioObjectUrl=u;if(ev.type==="video")videoObjectUrl=u;return u}
+ return ev.url||"";
+}
+function setupViewer(){
+ quickPreviewEvent=null;$("previewTextTools").classList.toggle("hidden",!adminPreview);$("quickPreviewText").value="";$("quickTextHold").value="";$("quickPreviewStatus").textContent="";
+ clearMedia();$("viewerHeading").textContent=data.title;$("viewerIntro").textContent=data.intro;$("viewTitle").textContent="";$("viewText").textContent="";$("progress").style.width="0%";
+ $("timelineSeek").max=String(data.duration);$("timelineSeek").value="0";
+ elapsed=0;paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick();
+}
+function clearActiveMedia(){
+ const v=$("visualMedia"),a=$("ambientAudio");v.pause();a.pause();v.removeAttribute("src");a.removeAttribute("src");v.load();a.load();v.style.opacity="0";a.classList.add("hidden");
+}
+function applyEventsAt(seconds, autoplay=true){
+ let chosen=null;for(const ev of data.events.filter(e=>e.type!=="text")){if(ev.time<=seconds)chosen=ev;else break}
+ if((chosen?.id||null)===currentEventId)return;
+ clearActiveMedia();currentEventId=chosen?.id||null;
+ const v=$("visualMedia"),a=$("ambientAudio");
+ if(!chosen){$("viewCaption").textContent="";$("visualLayer").style.backgroundImage="";return}
+ $("viewCaption").textContent=chosen.caption||"";
+ if(chosen.type==="text"){
+  $("viewText").textContent=chosen.text||"";
+  $("visualLayer").style.backgroundImage="";
+  return;
+ }
+ if(chosen.type==="background"){
+  $("visualLayer").style.background="linear-gradient(0deg,#080912d8,#08091260),radial-gradient(ellipse at 50% 45%,#282044,#090a14 70%)";
+  $("visualLayer").style.backgroundImage="";
+  if(chosen.url){const safe=chosen.url.replace(/"/g,"%22");$("visualLayer").style.backgroundImage=`linear-gradient(0deg,#080912c9,#08091255),url("${safe}")`;$("visualLayer").style.backgroundSize="cover";$("visualLayer").style.backgroundPosition="center"}
+ }else{
+  $("visualLayer").style.backgroundImage="";
+  const offset=Math.max(0,seconds-Number(chosen.time||0));
+  if(chosen.type==="video"){
+   const src=mediaUrl(chosen);if(src){v.src=src;v.muted=false;v.loop=false;v.controls=true;v.style.opacity="1";v.onloadedmetadata=()=>{try{if(Number.isFinite(v.duration)&&offset<v.duration)v.currentTime=offset}catch(e){}if(autoplay&&!paused)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})};v.onended=()=>{v.pause();v.removeAttribute("src");v.load();v.style.opacity="0"};if(v.readyState>=1){try{if(Number.isFinite(v.duration)&&offset<v.duration)v.currentTime=offset}catch(e){}if(autoplay&&!paused)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}}
+  }else if(chosen.type==="audio"){
+   const src=mediaUrl(chosen);if(src){a.src=src;a.loop=false;a.classList.remove("hidden");a.onloadedmetadata=()=>{try{if(Number.isFinite(a.duration)&&offset<a.duration)a.currentTime=offset}catch(e){}if(autoplay&&!paused)a.play().catch(()=>{})};a.onended=()=>{a.pause();a.removeAttribute("src");a.load();a.classList.add("hidden")};if(a.readyState>=1){try{if(Number.isFinite(a.duration)&&offset<a.duration)a.currentTime=offset}catch(e){}if(autoplay&&!paused)a.play().catch(()=>{})}}
+  }
+ }
+}
+function tick(){
+ if(paused)return;
+ const now=performance.now();elapsed+=(now-startAt)/1000;startAt=now;
+ const dur=data.duration,clamped=Math.min(elapsed,dur),msg=(adminPreview&&previewMessage.trim())?previewMessage:data.message||"";
+ const chars=Math.min(msg.length,Math.floor(clamped*1000/Math.max(10,data.speed)));
+ // Text theo mốc là sự kiện độc lập: gõ theo tốc độ cấu hình rồi tự xóa ở cuối thời lượng dự kiến.
+ const activeText=[...data.events].filter(e=>e.type==="text"&&e.time<=clamped&&clamped<textEventEnd(e)).at(-1);
+ if(activeText){const n=Math.max(0,Math.floor((clamped-activeText.time)*1000/Math.max(10,data.speed)));$("viewText").textContent=String(activeText.text||"").slice(0,n)}
+ else $("viewText").textContent=(msg.length>0 && chars>=msg.length)?"":msg.slice(0,chars);
+ $("progress").style.width=(clamped/dur*100)+"%";
+ $("timelineSeek").max=String(dur);$("timelineSeek").value=String(clamped);
+ $("timeLabel").innerHTML=`<span>${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")}</span><span>${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}</span>`;
+ applyEventsAt(clamped);
+ if(clamped>=dur){
+  // Khi timeline kết thúc, dọn chữ và media để không còn nội dung cũ trên màn hình.
+  $("viewText").textContent="";
+  $("viewTitle").textContent="";
+  $("viewCaption").textContent="";
+  clearMedia();
+  $("progress").style.width="100%";
+  $("timelineSeek").value=String(dur);$("timeLabel").innerHTML=`<span>${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}</span><span>${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}</span>`;
+  $("playPause").textContent="Phát lại";
+  return;
+ }
+ frame=requestAnimationFrame(tick);
+}
+function allNodes(n=data.tree,out=[]){for(const c of n.children){out.push(c);allNodes(c,out)}return out}
+function resolveNode(n){const seen=new Set();while(n.use&&!seen.has(n.id)){seen.add(n.id);const t=allNodes().find(x=>x.id===n.use);if(!t)break;n=t}return n}
+let trail=[], done=new Set(), reading=null;
+function startViewer(){if(!data.tree?.children.length){show("viewerScreen");setupViewer();return}trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;show("lobby");drawLobby()}
+function el(tag,props){return Object.assign(document.createElement(tag),props)}
+function stopLobbyMedia(){$("lobbyBody").querySelectorAll("video,audio").forEach(m=>m.pause())}
+function drawLobby(){
+ stopLobbyMedia();const body=$("lobbyBody");body.replaceChildren();
+ const top=trail.at(-1);$("lobbyBack").classList.toggle("hidden",!reading&&trail.length===1);
+ if(reading){
+  const c=resolveNode(reading.node);$("lobbyTitle").textContent=reading.node.label;
+  body.append(el("p",{id:"lobbyText",textContent:c.text}));
+  if(c.image)body.append(el("img",{src:c.image,alt:""}));
+  if(c.video)body.append(el("video",{src:c.video,controls:true,playsInline:true}));
+  if(c.audio)body.append(el("audio",{src:c.audio,controls:true}));
+  body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục",onclick:()=>{
+   const r=reading;reading=null;
+   if(c.children.length&&!r.ids.includes(c.id))trail.push({node:c,key:r.key,ids:[...r.ids,c.id]});else done.add(r.key);
+   drawLobby()}}));
+  return;
+ }
+ $("lobbyTitle").textContent=trail.length===1?"Bạn chọn hướng nào?":"Chọn một điều";
+ let left=0;
+ for(const n of top.node.children){
+  const key=top.key+"/"+n.id,used=done.has(key);if(!used)left++;
+  body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+n.label,disabled:used,onclick:()=>{reading={node:n,key,ids:top.ids};drawLobby()}}));
+ }
+ if(left)return;
+ const root=trail.length===1;
+ body.append(el("p",{textContent:root?"Bạn đã khám phá hết mọi hướng.":"Bạn đã xem hết phần này."}));
+ body.append(el("button",{type:"button",className:"primary choice",textContent:root?"Xem lại từ đầu":"Về sảnh trước",onclick:()=>{if(root)done=new Set();else done.add(trail.pop().key);drawLobby()}}));
+}
+$("lobbyBack").onclick=()=>{if(reading)reading=null;else trail.pop();drawLobby()};
+$("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
+const openNodes=new Set();
+function renderTree(){
+ const box=$("treeEditor");box.replaceChildren();
+ const draw=(parent,into)=>parent.children.forEach(n=>{
+  const d=el("details",{className:"node",open:openNodes.has(n.id)});d.ontoggle=()=>d.open?openNodes.add(n.id):openNodes.delete(n.id);
+  const sum=el("summary",{textContent:n.label||"(chưa đặt tên)"});d.append(sum);
+  const field=(name,key,tag="input")=>{const i=el(tag,{value:n[key]||""});i.oninput=()=>{n[key]=i.value;if(key==="label")sum.textContent=i.value};d.append(el("label",{textContent:name}),i)};
+  field("Tên nút","label");
+  const sel=el("select",{});sel.append(el("option",{value:"",textContent:"Không, dùng nội dung riêng"}));
+  for(const o of allNodes())if(o!==n&&!o.use)sel.append(el("option",{value:o.id,textContent:o.label+" (trong "+(allNodes().find(p=>p.children.includes(o))?.label||"sảnh đầu")+")"}));
+  sel.value=n.use||"";sel.onchange=()=>{n.use=sel.value;renderTree()};
+  d.append(el("label",{textContent:"Dùng chung nội dung với"}),sel);
+  if(!n.use){
+   field("Chữ","text","textarea");field("URL ảnh","image");field("URL video","video");field("URL âm thanh","audio");
+   draw(n,d);
+   d.append(el("button",{type:"button",className:"secondary",textContent:"＋ Thêm nhánh phụ",onclick:()=>{addNode(n)}}));
+  }
+  d.append(el("button",{type:"button",className:"danger",textContent:"Xóa nhánh này",onclick:()=>{if(!confirm("Xóa nhánh này và các nhánh con?"))return;parent.children.splice(parent.children.indexOf(n),1);const ids=new Set(allNodes().map(x=>x.id));allNodes().forEach(x=>{if(!ids.has(x.use))x.use=""});renderTree()}}));
+  into.append(d);
+ });
+ draw(data.tree,box);
+}
+function addNode(p){const n=normNode({label:"Lựa chọn mới"});p.children.push(n);openNodes.add(p.id);openNodes.add(n.id);renderTree()}
+$("addRoot").onclick=()=>addNode(data.tree);
+$("previewTree").onclick=()=>{collect();persist();adminPreview=true;startViewer()};
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){data=loadData();$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor();return}try{const r=await fetch("content.enc",{cache:"no-store"});if(!r.ok){$("loginStatus").textContent="Chưa có nội dung được xuất bản.";return}const box=await r.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(p,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));adminPreview=false;$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");startViewer()}catch(err){$("loginStatus").textContent="Passcode chưa đúng."}});
+const b64=u=>{let t="";for(const c of new Uint8Array(u))t+=String.fromCharCode(c);return btoa(t)};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function makeKey(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+$("publish").onclick=async()=>{collect();const pass=$("viewerPass").value.trim();if(pass.length<8||pass===EDITOR_PASSCODE){$("editorStatus").textContent="Passcode người xem cần ít nhất 8 ký tự.";return}if(data.events.some(e=>e.localFile)){$("editorStatus").textContent="Còn file chọn từ máy. Hãy đưa vào thư mục media/ và điền URL.";return}await refreshTotalDuration();persist();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const enc=await crypto.subtle.encrypt({name:"AES-GCM",iv},await makeKey(pass,salt),new TextEncoder().encode(JSON.stringify(data)));downloadBlob(new Blob([JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(enc)})]),"content.enc");$("editorStatus").textContent="Đã tải content.enc. Đưa file này lên repo."};
+$("addEvent").onclick=()=>{collect();data.events.push({id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"text",url:"",caption:"",text:"",end:null,hold:null});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
+$("addQuickPreviewText").onclick=()=>{if(!adminPreview)return;const text=$("quickPreviewText").value.trim();if(!text){$("quickPreviewStatus").textContent="Hãy nhập nội dung text trước.";return}if(!paused){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}$("visualMedia").pause();$("ambientAudio").pause();$("playPause").textContent="Tiếp tục"}const holdRaw=$("quickTextHold").value.trim();const ev={id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Number(elapsed.toFixed(2)),type:"text",url:"",caption:"",text,end:null,hold:holdRaw===""?null:Math.max(0,Math.min(60,Number(holdRaw)||0))};const predictedEnd=textEventEnd(ev);data.events.push(ev);data.events.sort((a,b)=>a.time-b.time);persist();$("quickPreviewText").value="";$("quickTextHold").value="";$("viewText").textContent="";$("quickPreviewStatus").textContent=`Đã lưu sự kiện tại ${ev.time.toFixed(2)} giây; kết thúc dự kiến ở ${predictedEnd.toFixed(2)} giây. Khi xem media lại từ đầu, chữ chỉ xuất hiện khi timeline tới mốc này.`;};
+$("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trên thiết bị này. Dùng Xuất JSON để sao lưu hoặc chuyển sang thiết bị khác.":"Không lưu được — bộ nhớ trình duyệt có thể đã đầy."};
+$("preview").onclick=async()=>{collect();await refreshTotalDuration();persist();previewMessage=$("previewMessage").value;adminPreview=true;$("returnAdmin").classList.remove("hidden");show("viewerScreen");setupViewer()};
+$("returnAdmin").onclick=()=>{clearMedia();adminPreview=false;$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor()};
+$("playPause").onclick=()=>{if(!paused&&elapsed>=data.duration){setupViewer();return}if(!paused){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}$("playPause").textContent="Tiếp tục";$("visualMedia").pause();$("ambientAudio").pause()}else{paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick();const ev=data.events.find(x=>x.id===currentEventId);if(ev?.type==="audio")$("ambientAudio").play().catch(()=>{});if(ev?.type==="video")$("visualMedia").play().catch(()=>{})}};
+$("timelineSeek").addEventListener("input",()=>{
+ const wasPaused=paused;paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}
+ elapsed=Math.max(0,Math.min(data.duration,Number($("timelineSeek").value)||0));
+ // Tua thủ công sẽ clear media hiện tại, sau đó áp dụng đúng sự kiện ở mốc mới.
+ clearActiveMedia();currentEventId=null;applyEventsAt(elapsed,!wasPaused);
+ const activeText=[...data.events].filter(e=>e.type==="text"&&e.time<=elapsed&&elapsed<textEventEnd(e)).at(-1);
+ const msg=(adminPreview&&previewMessage.trim())?previewMessage:data.message||"";const chars=Math.min(msg.length,Math.floor(elapsed*1000/Math.max(10,data.speed)));
+ if(activeText){const n=Math.max(0,Math.floor((elapsed-activeText.time)*1000/Math.max(10,data.speed)));$("viewText").textContent=String(activeText.text||"").slice(0,n)}else $("viewText").textContent=(msg.length>0&&chars>=msg.length)?"":msg.slice(0,chars);
+ $("progress").style.width=(elapsed/data.duration*100)+"%";
+ const cur=Math.floor(elapsed),dur=Math.floor(data.duration);$("timeLabel").innerHTML=`<span>${Math.floor(cur/60).toString().padStart(2,"0")}:${(cur%60).toString().padStart(2,"0")}</span><span>${Math.floor(dur/60).toString().padStart(2,"0")}:${(dur%60).toString().padStart(2,"0")}</span>`;
+ paused=wasPaused||elapsed>=data.duration;startAt=performance.now();$("playPause").textContent=paused?(elapsed>=data.duration?"Phát lại":"Tiếp tục"):"Tạm dừng";
+ if(!paused){tick()}
+});
+$("restart").onclick=()=>setupViewer();
+$("exitViewer").onclick=()=>{clearMedia();adminPreview=false;$("returnAdmin").classList.add("hidden");show("login");$("pass").value=""};
+$("logout").onclick=()=>{show("login");$("pass").value="";$("editorStatus").textContent=""};
+$("exportJson").onclick=()=>{collect();const clean={...data,events:data.events.map(({id,time,type,url,caption,text,end,hold})=>({id,time,type,url,caption,text,end,hold}))};downloadBlob(new Blob([JSON.stringify(clean,null,2)],{type:"application/json"}),"passcode-published.json");$("editorStatus").textContent="Đã xuất JSON. File này lưu cấu hình và URL, không nhúng media cục bộ."};
+$("importJsonBtn").onclick=()=>$("importJson").click();
+$("importJson").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.events))throw new Error("Thiếu danh sách events.");data=normalize({...clone(DEFAULT_DATA),...parsed});persist();renderEditor();$("editorStatus").textContent="Đã nhập JSON và lưu trên thiết bị này."}catch(err){$("editorStatus").textContent="Không nhập được JSON: "+err.message}finally{e.target.value=""}});
+$("resetData").onclick=()=>{if(confirm("Khôi phục nội dung mặc định? Dữ liệu đã lưu của bản thử nghiệm sẽ bị thay thế.")){data=clone(DEFAULT_DATA);persist();renderEditor();$("editorStatus").textContent="Đã khôi phục mặc định."}};
+</script>
+</body>
+</html>
