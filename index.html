@@ -41,9 +41,6 @@ details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin
  <form id="loginForm"><label for="pass">PASSCODE</label><input id="pass" type="password" autocomplete="off" placeholder="Nhập passcode…" required>
  <div class="row" style="margin-top:10px"><button class="primary" type="submit">Mở cánh cửa</button></div></form>
  <div id="loginStatus" class="status" role="status"></div>
- <div class="row" style="margin-top:10px"><button class="secondary" id="publicEdit" type="button">Chỉnh sửa nội dung công khai</button></div>
- <p class="note">Ai có passcode xem hiện tại đều có thể chỉnh sửa và xuất bản thay đổi.</p>
- <p class="note">Chỉ người được cấp passcode mới đọc được câu chuyện.</p>
 </section>
 
 <section id="viewerScreen" class="hidden">
@@ -338,7 +335,7 @@ function addNode(p){const n=normNode({label:"Lựa chọn mới"});p.children.pu
 $("addRoot").onclick=()=>addNode(data.tree);
 $("previewTree").onclick=()=>{collect();persist();adminPreview=true;startViewer()};
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){data=loadData();$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor();return}try{const r=await fetch("/api/publish",{cache:"no-store"});if(!r.ok){$("loginStatus").textContent="Chưa có nội dung được xuất bản.";return}const box=await r.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(p,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));adminPreview=false;$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");startViewer()}catch(err){console.error("Passcode viewer error:",err);$("loginStatus").textContent="Không giải mã được nội dung. File có thể được mã hóa bằng mật khẩu khác hoặc dữ liệu bị lỗi."}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){data=loadData();try{const box=await(await fetch("/api/publish",{cache:"no-store"})).json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey("1234",unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)))}catch(x){alert("Không tải được bản đã đăng, đang mở bản trên máy. Cẩn thận khi bấm lưu.")}$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor();return}try{const r=await fetch("/api/publish",{cache:"no-store"});if(!r.ok){$("loginStatus").textContent="Chưa có nội dung được xuất bản.";return}const box=await r.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(p,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));adminPreview=false;$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");startViewer()}catch(err){console.error("Passcode viewer error:",err);$("loginStatus").textContent="Không giải mã được nội dung. File có thể được mã hóa bằng mật khẩu khác hoặc dữ liệu bị lỗi."}});
 const b64=u=>{let t="";for(const c of new Uint8Array(u))t+=String.fromCharCode(c);return btoa(t)};
 const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function makeKey(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
@@ -370,8 +367,6 @@ $("importJsonBtn").onclick=()=>$("importJson").click();
 $("importJson").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.events))throw new Error("Thiếu danh sách events.");data=normalize({...clone(DEFAULT_DATA),...parsed});persist();renderEditor();$("editorStatus").textContent="Đã nhập JSON và lưu trên thiết bị này."}catch(err){$("editorStatus").textContent="Không nhập được JSON: "+err.message}finally{e.target.value=""}});
 $("resetData").onclick=()=>{if(confirm("Khôi phục nội dung mặc định? Dữ liệu đã lưu của bản thử nghiệm sẽ bị thay thế.")){data=clone(DEFAULT_DATA);persist();renderEditor();$("editorStatus").textContent="Đã khôi phục mặc định."}};
 
-$("publicEdit").onclick=async()=>{const pass=$("pass").value.trim();if(!pass){$("loginStatus").textContent="Nhập passcode xem hiện tại trước, để giải mã nội dung cần chỉnh sửa.";return}const btn=$("publicEdit");btn.disabled=true;btn.textContent="Đang tải nội dung…";try{const response=await fetch("/api/publish",{cache:"no-store"});if(!response.ok)throw new Error("Chưa tìm thấy nội dung đã xuất bản.");const box=await response.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(pass,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));$("viewerPass").value=pass;$("loginStatus").textContent="";show("editorScreen");renderEditor();$("editorStatus").textContent="Đang chỉnh sửa bản nội dung công khai. Khi lưu, thay đổi sẽ tự commit lên GitHub.";}catch(err){$("loginStatus").textContent="Không mở được chế độ chỉnh sửa: "+err.message;}finally{btn.disabled=false;btn.textContent="Chỉnh sửa nội dung công khai";}};
-
-</script>
+t>
 </body>
 </html>
