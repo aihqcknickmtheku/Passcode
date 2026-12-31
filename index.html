@@ -281,7 +281,7 @@ function tick(){
  $("timelineSeek").max=String(dur);$("timelineSeek").value=String(clamped);
  $("timeLabel").innerHTML=`<span>${Math.floor(clamped/60).toString().padStart(2,"0")}:${Math.floor(clamped%60).toString().padStart(2,"0")}</span><span>${Math.floor(dur/60).toString().padStart(2,"0")}:${Math.floor(dur%60).toString().padStart(2,"0")}</span>`;
  applyEventsAt(clamped);
- const ce=[...data.events].filter(e=>e.type==="choice"&&e.time<=clamped).at(-1);if(ce&&(!choiceSession||choiceSession.event.id!==ce.id)){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}choiceSession={event:ce,viewing:null,done:new Set()};show("lobby");drawLobby();return}
+ const ce=[...data.events].filter(e=>e.type==="choice"&&e.time<=clamped).at(-1);if(ce&&!choiceSeen.has(ce.id)){choiceSeen.add(ce.id);paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}choiceSession={event:ce,viewing:null,done:new Set()};show("lobby");drawLobby();return}
  if(clamped>=dur){
   // Khi timeline kết thúc, dọn chữ và media để không còn nội dung cũ trên màn hình.
   $("viewText").textContent="";
@@ -297,8 +297,8 @@ function tick(){
 }
 function allNodes(n=data.tree,out=[]){for(const c of n.children){out.push(c);allNodes(c,out)}return out}
 function resolveNode(n){const seen=new Set();while(n.use&&!seen.has(n.id)){seen.add(n.id);const t=allNodes().find(x=>x.id===n.use);if(!t)break;n=t}return n}
-let trail=[], done=new Set(), reading=null, choiceSession=null;
-function startViewer(){choiceSession=null;if(!data.tree?.children.length){show("viewerScreen");setupViewer();return}trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;show("lobby");drawLobby()}
+let trail=[], done=new Set(), reading=null, choiceSession=null, choiceSeen=new Set();
+function startViewer(){choiceSession=null;choiceSeen=new Set();if(!data.tree?.children.length){show("viewerScreen");setupViewer();return}trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;show("lobby");drawLobby()}
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function stopLobbyMedia(){$("lobbyBody").querySelectorAll("video,audio").forEach(m=>m.pause())}
 function drawLobby(){
@@ -327,7 +327,7 @@ function drawLobby(){
  body.append(el("p",{textContent:root?"Bạn đã khám phá hết mọi hướng.":"Bạn đã xem hết phần này."}));
  body.append(el("button",{type:"button",className:"primary choice",textContent:root?"Xem lại từ đầu":"Về sảnh trước",onclick:()=>{if(root)done=new Set();else done.add(trail.pop().key);drawLobby()}}));
 }
-function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.viewing){const op=choiceSession.viewing;$("lobbyTitle").textContent=op.label;body.append(el("p",{id:"lobbyText",textContent:op.text||""}));body.append(el("button",{type:"button",className:"primary choice",textContent:"Xem xong — quay lại lựa chọn",onclick:()=>{choiceSession.done.add(op.id);choiceSession.viewing=null;drawLobby()}}));return;}$("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let left=0;for(const op of ev.options||[]){const used=choiceSession.done.has(op.id);if(!used)left++;body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+op.label,disabled:used&&ev.lockViewed!==false,onclick:()=>{choiceSession.viewing=op;drawLobby()}}));}if(!left||ev.lockViewed===false)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:()=>{choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick()}})}
+function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.viewing){const op=choiceSession.viewing;$("lobbyTitle").textContent=op.label;body.append(el("p",{id:"lobbyText",textContent:op.text||""}));body.append(el("button",{type:"button",className:"primary choice",textContent:"Xem xong — quay lại lựa chọn",onclick:()=>{choiceSession.done.add(op.id);choiceSession.viewing=null;drawLobby()}}));return;}$("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let left=0;for(const op of ev.options||[]){const used=choiceSession.done.has(op.id);if(!used)left++;body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+op.label,disabled:used&&ev.lockViewed!==false,onclick:()=>{choiceSession.viewing=op;drawLobby()}}));}if(!left)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:()=>{choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick()}})}
 $("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.viewing=null;drawLobby()}return;}if(reading)reading=null;else trail.pop();drawLobby()};
 $("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 const openNodes=new Set();
