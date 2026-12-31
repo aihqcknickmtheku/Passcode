@@ -108,19 +108,18 @@ details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin
   <input id="importJson" type="file" accept=".json,application/json" class="hidden">
  </div>
  <div class="panel"><h2>Đồng bộ nội dung lên website</h2>
-  <p class="note">Mỗi lần lưu, nội dung sẽ được mã hóa bằng passcode người xem, gửi an toàn qua máy chủ trung gian và tự tạo commit cập nhật content.enc.txt trên GitHub. Mọi người có passcode xem hiện tại đều có thể vào chế độ chỉnh sửa công khai.</p>
+  <p class="note">Nội dung được mã hóa bằng passcode người xem và lưu trực tiếp trên Cloudflare D1. Xuất bản không tạo commit GitHub và không cần deploy lại website.</p>
   <label for="viewerPass">Passcode người xem (dùng để mã hóa nội dung)</label><input id="viewerPass" type="text" value="1234" autocomplete="off">
-  <div class="row" style="margin-top:10px"><button class="primary" id="publish" type="button">Lưu và commit tự động</button></div>
+  <div class="row" style="margin-top:10px"><button class="primary" id="publish" type="button">Lưu và xuất bản</button></div>
  </div>
  <div class="row"><button class="primary" id="saveContent" type="button">Lưu trên thiết bị</button><button class="secondary" id="preview" type="button">Xem thử</button><button class="danger" id="logout" type="button">Đăng xuất</button></div>
  <div id="editorStatus" class="status"></div>
- <p class="note">Lưu trên thiết bị này không tự đồng bộ sang điện thoại khác. Để cập nhật cho mọi người xem cùng một nội dung, cần xuất bản JSON lên nơi lưu trữ công khai và để website đọc file đó.</p>
+ <p class="note">“Lưu trên thiết bị” chỉ lưu cục bộ. Dùng “Lưu và xuất bản” để cập nhật nội dung chung trên Cloudflare cho mọi người có passcode xem.</p>
 </section>
 </main>
 <script>
 /* Bản thử nghiệm độc lập. Có thể đổi hai mã bên dưới trước khi sử dụng. */
-const EDITOR_PASSCODE = "5678";
-const ALLOW_NEAR_VIEWER_PASS = false;
+let adminCredential = "";
 const MAX_EDIT_DISTANCE = 1;
 const KEY = "passcode_timeline_studio_test_v2";
 const DEFAULT_DATA = {
@@ -338,11 +337,38 @@ function addNode(p){const n=normNode({label:"Lựa chọn mới"});p.children.pu
 $("addRoot").onclick=()=>addNode(data.tree);
 $("previewTree").onclick=()=>{collect();persist();adminPreview=true;startViewer()};
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const p=$("pass").value.trim();if(p===EDITOR_PASSCODE){data=loadData();$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");show("editorScreen");renderEditor();return}try{const r=await fetch("content.enc.txt",{cache:"no-store"});if(!r.ok){$("loginStatus").textContent="Chưa có nội dung được xuất bản.";return}const box=await r.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(p,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));adminPreview=false;$("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");startViewer()}catch(err){console.error("Passcode viewer error:",err);$("loginStatus").textContent="Không giải mã được nội dung. File có thể được mã hóa bằng mật khẩu khác hoặc dữ liệu bị lỗi."}});
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const p=$("pass").value.trim();if(!p)return;
+ try{
+  const r=await fetch("/api/publish",{cache:"no-store"});
+  if(!r.ok)throw new Error("Chưa có nội dung được xuất bản.");
+  const box=await r.json();
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(p,unb64(box.salt)),unb64(box.data));
+  data=normalize(JSON.parse(new TextDecoder().decode(plain)));adminPreview=false;
+  $("loginStatus").textContent="";$("returnAdmin").classList.add("hidden");startViewer();
+ }catch(err){console.error("Passcode viewer error:",err);$("loginStatus").textContent="Không mở được nội dung. Hãy kiểm tra passcode hoặc cấu hình lưu trữ."}
+});
 const b64=u=>{let t="";for(const c of new Uint8Array(u))t+=String.fromCharCode(c);return btoa(t)};
 const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function makeKey(pass,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
-$("publish").onclick=async()=>{const btn=$("publish");btn.disabled=true;btn.textContent="Đang mã hóa và đồng bộ…";try{collect();const pass=$("viewerPass").value.trim();if(pass.length<4){throw new Error("Passcode người xem cần ít nhất 4 ký tự.")}if(data.events.some(e=>e.localFile)){throw new Error("Còn file chọn từ máy. Hãy đưa file vào thư mục media/ và điền URL trước khi lưu.")}await refreshTotalDuration();persist();const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const enc=await crypto.subtle.encrypt({name:"AES-GCM",iv},await makeKey(pass,salt),new TextEncoder().encode(JSON.stringify(data)));const encrypted={salt:b64(salt),iv:b64(iv),data:b64(enc)};const response=await fetch("/api/publish",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:JSON.stringify(encrypted)})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Không thể đồng bộ lên GitHub.");$("editorStatus").textContent="Đã lưu thành công. GitHub commit: "+(result.commit||"hoàn tất")+". Bản xem công khai sẽ cập nhật sau khi Cloudflare Pages triển khai."; }catch(err){$("editorStatus").textContent="Lưu thất bại: "+err.message;}finally{btn.disabled=false;btn.textContent="Lưu và commit tự động";}};
+$("publish").onclick=async()=>{
+ const btn=$("publish");btn.disabled=true;btn.textContent="Đang mã hóa và xuất bản…";
+ try{
+  if(!adminCredential)throw new Error("Phiên quản trị đã hết. Hãy đăng nhập lại bằng quyền Admin.");
+  collect();const pass=$("viewerPass").value.trim();
+  if(pass.length<4)throw new Error("Passcode người xem cần ít nhất 4 ký tự.");
+  if(data.events.some(e=>e.localFile))throw new Error("Còn file chỉ nằm trên thiết bị. Hãy tải media lên kho R2 trước khi xuất bản.");
+  await refreshTotalDuration();persist();
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const enc=await crypto.subtle.encrypt({name:"AES-GCM",iv},await makeKey(pass,salt),new TextEncoder().encode(JSON.stringify(data)));
+  const encrypted={salt:b64(salt),iv:b64(iv),data:b64(enc)};
+  const response=await fetch("/api/publish",{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Passcode":adminCredential},body:JSON.stringify({content:JSON.stringify(encrypted)})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Không thể lưu lên Cloudflare.");
+  $("editorStatus").textContent="Đã xuất bản thành công. Nội dung mới đã được lưu trên Cloudflare và người xem có thể tải ngay, không cần deploy lại.";
+ }catch(err){$("editorStatus").textContent="Lưu thất bại: "+err.message;}
+ finally{btn.disabled=false;btn.textContent="Lưu và xuất bản";}
+};
 $("addEvent").onclick=()=>{collect();data.events.push({id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Math.min(data.duration-1,Math.round(data.duration/2)),type:"text",url:"",caption:"",text:"",end:null,hold:null});data.events.sort((a,b)=>a.time-b.time);renderEditor()};
 $("addQuickPreviewText").onclick=()=>{if(!adminPreview)return;const text=$("quickPreviewText").value.trim();if(!text){$("quickPreviewStatus").textContent="Hãy nhập nội dung text trước.";return}if(!paused){paused=true;if(frame!==null){cancelAnimationFrame(frame);frame=null}$("visualMedia").pause();$("ambientAudio").pause();$("playPause").textContent="Tiếp tục"}const holdRaw=$("quickTextHold").value.trim();const ev={id:"ev"+Date.now()+Math.random().toString(16).slice(2),time:Number(elapsed.toFixed(2)),type:"text",url:"",caption:"",text,end:null,hold:holdRaw===""?null:Math.max(0,Math.min(60,Number(holdRaw)||0))};const predictedEnd=textEventEnd(ev);data.events.push(ev);data.events.sort((a,b)=>a.time-b.time);persist();$("quickPreviewText").value="";$("quickTextHold").value="";$("viewText").textContent="";$("quickPreviewStatus").textContent=`Đã lưu sự kiện tại ${ev.time.toFixed(2)} giây; kết thúc dự kiến ở ${predictedEnd.toFixed(2)} giây. Khi xem media lại từ đầu, chữ chỉ xuất hiện khi timeline tới mốc này.`;};
 $("saveContent").onclick=()=>{collect();const ok=persist();$("editorStatus").textContent=ok?"Đã lưu trên thiết bị này. Dùng Xuất JSON để sao lưu hoặc chuyển sang thiết bị khác.":"Không lưu được — bộ nhớ trình duyệt có thể đã đầy."};
@@ -364,13 +390,39 @@ $("timelineSeek").addEventListener("input",()=>{
 });
 $("restart").onclick=()=>setupViewer();
 $("exitViewer").onclick=()=>{clearMedia();adminPreview=false;$("returnAdmin").classList.add("hidden");show("login");$("pass").value=""};
-$("logout").onclick=()=>{show("login");$("pass").value="";$("editorStatus").textContent=""};
+$("logout").onclick=()=>{adminCredential="";show("login");$("pass").value="";$("editorStatus").textContent=""};
 $("exportJson").onclick=()=>{collect();const clean={...data,events:data.events.map(({id,time,type,url,caption,text,end,hold})=>({id,time,type,url,caption,text,end,hold}))};downloadBlob(new Blob([JSON.stringify(clean,null,2)],{type:"application/json"}),"passcode-published.json");$("editorStatus").textContent="Đã xuất JSON. File này lưu cấu hình và URL, không nhúng media cục bộ."};
 $("importJsonBtn").onclick=()=>$("importJson").click();
 $("importJson").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const parsed=JSON.parse(await f.text());if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.events))throw new Error("Thiếu danh sách events.");data=normalize({...clone(DEFAULT_DATA),...parsed});persist();renderEditor();$("editorStatus").textContent="Đã nhập JSON và lưu trên thiết bị này."}catch(err){$("editorStatus").textContent="Không nhập được JSON: "+err.message}finally{e.target.value=""}});
 $("resetData").onclick=()=>{if(confirm("Khôi phục nội dung mặc định? Dữ liệu đã lưu của bản thử nghiệm sẽ bị thay thế.")){data=clone(DEFAULT_DATA);persist();renderEditor();$("editorStatus").textContent="Đã khôi phục mặc định."}};
 
-$("publicEdit").onclick=async()=>{const pass=$("pass").value.trim();if(!pass){$("loginStatus").textContent="Nhập passcode xem hiện tại trước, để giải mã nội dung cần chỉnh sửa.";return}const btn=$("publicEdit");btn.disabled=true;btn.textContent="Đang tải nội dung…";try{const response=await fetch("content.enc.txt",{cache:"no-store"});if(!response.ok)throw new Error("Chưa tìm thấy nội dung đã xuất bản.");const box=await response.json();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(pass,unb64(box.salt)),unb64(box.data));data=normalize(JSON.parse(new TextDecoder().decode(plain)));$("viewerPass").value=pass;$("loginStatus").textContent="";show("editorScreen");renderEditor();$("editorStatus").textContent="Đang chỉnh sửa bản nội dung công khai. Khi lưu, thay đổi sẽ tự commit lên GitHub.";}catch(err){$("loginStatus").textContent="Không mở được chế độ chỉnh sửa: "+err.message;}finally{btn.disabled=false;btn.textContent="Chỉnh sửa nội dung công khai";}};
+$("publicEdit").onclick=async()=>{
+ const pass=$("pass").value.trim();if(!pass){$("loginStatus").textContent="Nhập mật khẩu Admin để mở quyền chỉnh sửa.";return}
+ const btn=$("publicEdit");btn.disabled=true;btn.textContent="Đang xác thực Admin…";
+ try{
+  const auth=await fetch("/api/publish",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"auth",passcode:pass})});
+  const authResult=await auth.json().catch(()=>({}));
+  if(!auth.ok)throw new Error(authResult.error||"Mật khẩu Admin không đúng.");
+  adminCredential=pass;
+  const response=await fetch("/api/publish",{cache:"no-store"});
+  if(response.ok){
+   const box=await response.json();
+   let viewerPass=$("viewerPass").value.trim();
+   let plain;
+   try{plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(viewerPass,unb64(box.salt)),unb64(box.data))}
+   catch{
+    viewerPass=window.prompt("Nhập passcode người xem hiện tại để giải mã nội dung đã xuất bản:")||"";
+    if(!viewerPass)throw new Error("Bạn chưa nhập passcode người xem.");
+    plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(box.iv)},await makeKey(viewerPass,unb64(box.salt)),unb64(box.data));
+   }
+   data=normalize(JSON.parse(new TextDecoder().decode(plain)));$("viewerPass").value=viewerPass;
+  }else if(response.status===404){data=loadData();}
+  else throw new Error("Không tải được nội dung đã xuất bản.");
+  $("loginStatus").textContent="";show("editorScreen");renderEditor();
+  $("editorStatus").textContent="Đã xác thực Admin. Bạn đang sửa bản nội dung chung trên Cloudflare.";
+ }catch(err){adminCredential="";$("loginStatus").textContent="Không mở được chế độ quản trị: "+err.message;}
+ finally{btn.disabled=false;btn.textContent="Chỉnh sửa nội dung công khai";}
+};
 
 </script>
 </body>
