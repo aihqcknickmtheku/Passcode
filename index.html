@@ -306,7 +306,7 @@ function startViewer(){choiceSession=null;choiceSeen=new Set();if(!data.tree?.ch
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function stopLobbyMedia(){$("lobbyBody").querySelectorAll("video,audio").forEach(m=>m.pause())}
 function drawLobby(){
- stopLobbyMedia();const body=$("lobbyBody");body.replaceChildren();if(choiceSession){drawChoiceLobby(body);return;}
+ stopLobbyMedia();const body=$("lobbyBody");body.replaceChildren();if(choiceSession){$("lobbyBack").classList.toggle("hidden",!choiceSession.viewing);drawChoiceLobby(body);return;}
  const top=trail.at(-1);$("lobbyBack").classList.toggle("hidden",!reading&&trail.length===1);
  if(reading){
   const c=resolveNode(reading.node);$("lobbyTitle").textContent=reading.node.label;
@@ -333,8 +333,8 @@ function drawLobby(){
  body.append(el("p",{textContent:root?"Bạn đã khám phá hết mọi hướng.":"Bạn đã xem hết phần này."}));
  body.append(el("button",{type:"button",className:"primary choice",textContent:root?"Xem lại từ đầu":"Về sảnh trước",onclick:()=>{if(root)done=new Set();else done.add(trail.pop().key);drawLobby()}}));
 }
-function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.viewing){const op=choiceSession.viewing;$("lobbyTitle").textContent=op.label;body.append(el("p",{id:"lobbyText",textContent:op.text||""}));body.append(el("button",{type:"button",className:"primary choice",textContent:"Xem xong — quay lại lựa chọn",onclick:()=>{choiceSession.done.add(op.id);choiceSession.viewing=null;drawLobby()}}));return;}$("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let left=0;for(const op of ev.options||[]){const used=choiceSession.done.has(op.id);if(!used)left++;body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+op.label,disabled:used&&ev.lockViewed!==false,onclick:()=>{choiceSession.viewing=op;drawLobby()}}));}if(!left)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:()=>{choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick()}}));}
-$("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.viewing=null;drawLobby()}return;}if(reading){reading=readingStack.pop()||null;}else trail.pop();drawLobby()};
+function drawChoiceLobby(body){const ev=choiceSession.event;if(choiceSession.viewing){const op=choiceSession.viewing;$("lobbyTitle").textContent=op.label;body.append(el("p",{id:"lobbyText",textContent:op.text||""}));return;}$("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let left=0;for(const op of ev.options||[]){const used=choiceSession.done.has(op.id);if(!used)left++;body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+op.label,disabled:used&&ev.lockViewed!==false,onclick:()=>{choiceSession.viewing=op;drawLobby()}}));}if(!left)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:()=>{choiceSession=null;show("viewerScreen");paused=false;startAt=performance.now();$("playPause").textContent="Tạm dừng";tick()}}));}
+$("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.done.add(choiceSession.viewing.id);choiceSession.viewing=null;drawLobby()}return;}if(reading){reading=readingStack.pop()||null;}else trail.pop();drawLobby()};
 $("lobbyExit").onclick=()=>{stopLobbyMedia();$("lobbyBody").replaceChildren();if(adminPreview){adminPreview=false;show("editorScreen");renderEditor()}else{show("login");$("pass").value=""}};
 const openNodes=new Set();
 function renderTree(){
