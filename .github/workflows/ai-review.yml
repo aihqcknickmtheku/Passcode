@@ -1,0 +1,54 @@
+name: Claude to GPT handoff
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: ai-handoff-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  handoff:
+    if: github.event.pull_request.author_association == 'OWNER' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify GPT handoff
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const marker = '<!-- passcode-gpt-handoff -->';
+            const body = [
+              marker,
+              '## Passcode: ready for GPT review',
+              '',
+              'Claude has submitted or updated this pull request. The automatic checks run separately.',
+              '',
+              '**Next step:** Open ChatGPT and send this PR link: ' + context.payload.pull_request.html_url,
+              '',
+              'GPT should inspect the complete diff, check for regressions and privacy risks, then make any necessary corrections on this PR branch. Do not merge or deploy until the owner approves.',
+              '',
+              '_This notification does not invoke the ChatGPT conversation automatically; it creates a clear handoff point without requiring paid OpenAI API usage._'
+            ].join('\n');
+            const { data: comments } = await github.rest.issues.listComments({
+              owner, repo, issue_number, per_page: 100
+            });
+            const existing = comments.find(comment =>
+              comment.user?.type === 'Bot' && comment.body?.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: existing.id, body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number, body
+              });
+            }
