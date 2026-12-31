@@ -17,6 +17,7 @@
 - Work only on the current feature/PR branch. Never push directly to `main`.
 - Do not merge pull requests, change repository visibility, modify repository settings/secrets, or deploy the site.
 - Prefer small commits with clear messages. Explain changed files and any manual test still needed.
+- When the requested task is complete, push the feature branch and open or update a pull request targeting `main`. Include a concise summary and checks in the PR description, then stop and report the PR URL so GPT can review it in ChatGPT.
 - If a requested change is ambiguous or risks data loss, stop and ask rather than guessing.
 
 ## Validation
