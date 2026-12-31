@@ -292,7 +292,7 @@ function drawChoiceLobby(body){
  $("lobbyBack").classList.add("hidden");$("lobbyExit").classList.add("hidden");
  if(session.viewing){
   const op=session.viewing,type=op.type||"text";$("lobbyTitle").textContent="";
-  const continueButton=()=>{if(!body.querySelector("[data-choice-continue]"))body.append(el("button",{type:"button",className:"primary choice","data-choice-continue":"1",textContent:"Tiếp tục timeline",onclick:resumeAfterChoice}))};
+  const continueButton=()=>{if(!body.querySelector("[data-choice-continue]"))body.append(el("button",{type:"button",className:"primary choice","data-choice-continue":"1",textContent:"Tiếp tục",onclick:resumeAfterChoice}))};
   if(type==="text"){
    const p=el("p",{id:"lobbyText"});body.append(p);const value=String(op.text||"");p.textContent="";let i=0;
    stopLobbyTyping();lobbyTypingTimer=setInterval(()=>{if(!p.isConnected){stopLobbyTyping();return}p.textContent=value.slice(0,++i);if(i>=value.length){stopLobbyTyping();continueButton()}},35);
@@ -306,7 +306,7 @@ function drawChoiceLobby(body){
  }
  $("lobbyTitle").textContent=ev.text||"Hãy chọn một phương án";let remaining=0;
  for(const op of ev.options||[]){const used=session.done.has(op.id);if(!used)remaining++;body.append(el("button",{type:"button",className:"secondary choice",textContent:op.label||"Lựa chọn",disabled:used&&ev.lockViewed!==false,onclick:()=>{session.done.add(op.id);session.viewing=op;drawLobby()}}))}
- if(!remaining)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục timeline",onclick:resumeAfterChoice}));
+ if(!remaining)body.append(el("button",{type:"button",className:"primary choice",textContent:"Tiếp tục",onclick:resumeAfterChoice}));
 }
 function resumeAfterChoice(){stopLobbyTyping();$("lobbyBody").querySelectorAll("audio,video").forEach(m=>m.pause());choiceSession=null;show("viewerScreen");paused=false;$("lobbyBody").replaceChildren();advanceSequence()}
 $("lobbyBack").onclick=()=>{if(choiceSession){if(choiceSession.viewing){choiceSession.done.add(choiceSession.viewing.id);choiceSession.viewing=null;drawLobby()}return;}if(reading){reading=readingStack.pop()||null;}else trail.pop();drawLobby()};
