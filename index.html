@@ -9,8 +9,7 @@
 :root{color-scheme:dark;--bg:#090a14;--panel:#141629;--panel2:#0d1020;--accent:#c2aaff;--text:#f4f0ff;--muted:#a7abc4;--line:#37334f}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#282344 0,var(--bg) 65%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);padding:12px}
 .app{width:min(100%,1000px);margin:auto;border:1px solid var(--line);border-radius:22px;background:#111425f5;overflow:hidden;box-shadow:0 25px 90px #0008}
-section{padding:clamp(18px,4vw,34px)}.hidden{display:none!important}.orb{height:48px;width:48px;display:grid;place-items:center;border-radius:15px;background:#292441;color:#e2d7ff;font-size:24px;margin-bottom:18px}
-h1{font-size:clamp(25px,4vw,34px);margin:0 0 10px}h2{font-size:18px;margin:0 0 12px}p{color:var(--muted);line-height:1.6}
+section{padding:clamp(18px,4vw,34px)}.hidden{display:none!important}h1{font-size:clamp(25px,4vw,34px);margin:0 0 10px}h2{font-size:18px;margin:0 0 12px}p{color:var(--muted);line-height:1.6}
 label{display:block;font-size:12px;color:#d6d1eb;margin:12px 0 6px}
 input,textarea,select{width:100%;padding:11px 12px;border:1px solid #494663;border-radius:10px;background:#0a0d19;color:var(--text);font:inherit;outline:none}
 textarea{min-height:90px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent)}
@@ -36,7 +35,7 @@ details.node{border:1px solid var(--line);border-radius:12px;padding:10px;margin
 <body>
 <main class="app">
 <section id="login">
- <div class="orb">⌑</div><h1>Một cánh cửa đang chờ bạn.</h1>
+ <h1>Một cánh cửa đang chờ bạn.</h1>
  <p>Nhập passcode để mở chế độ xem hoặc quản trị.</p>
  <form id="loginForm"><label for="pass">PASSCODE</label><input id="pass" type="password" autocomplete="off" placeholder="Nhập passcode…" required>
  <div class="row" style="margin-top:10px"><button class="primary" type="submit">Mở cánh cửa</button></div></form>
