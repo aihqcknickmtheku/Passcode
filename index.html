@@ -393,5 +393,6 @@ $("importJson").addEventListener("change",async e=>{const f=e.target.files?.[0];
 $("resetData").onclick=()=>{if(confirm("Khôi phục nội dung mặc định? Dữ liệu đã lưu của bản thử nghiệm sẽ bị thay thế.")){data=clone(DEFAULT_DATA);persist();renderEditor();$("editorStatus").textContent="Đã khôi phục mặc định."}};
 
 t>
+</script>
 </body>
 </html>
