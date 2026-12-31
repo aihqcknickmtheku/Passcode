@@ -301,6 +301,7 @@ function tick(){
 }
 function allNodes(n=data.tree,out=[]){for(const c of n.children){out.push(c);allNodes(c,out)}return out}
 function resolveNode(n){const seen=new Set();while(n.use&&!seen.has(n.id)){seen.add(n.id);const t=allNodes().find(x=>x.id===n.use);if(!t)break;n=t}return n}
+function nodeHasContent(n){const t=n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text");return t==="choice"?(n.children||[]).some(nodeHasContent):t==="text"?!!String(n.text||"").trim():!!String(n[t]||"").trim()}
 let trail=[], done=new Set(), reading=null, readingStack=[], choiceSession=null, choiceSeen=new Set(), lobbyTypingTimer=null;
 function stopLobbyTyping(){if(lobbyTypingTimer){clearInterval(lobbyTypingTimer);lobbyTypingTimer=null}}
 function typeLobbyText(elm,text){stopLobbyTyping();const value=String(text||"");elm.textContent="";let i=0;lobbyTypingTimer=setInterval(()=>{if(!elm.isConnected){stopLobbyTyping();return}elm.textContent=value.slice(0,++i);if(i>=value.length)stopLobbyTyping()},35)}
@@ -320,7 +321,7 @@ function drawLobby(){
   if(type==="audio"&&hasAudio)body.append(el("audio",{src:c.audio,controls:true}));
   if(c.children.length){
    if(c.prompt)body.append(el("p",{className:"note",textContent:c.prompt}));
-   c.children.forEach(n=>{const key=reading.key+"/"+n.id;const used=done.has(key);body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+n.label,disabled:used,onclick:()=>{readingStack.push(reading);reading={node:n,key,ids:[...reading.ids,c.id]};drawLobby()}}))});
+   c.children.filter(nodeHasContent).forEach(n=>{const key=reading.key+"/"+n.id;const used=done.has(key);body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+n.label,disabled:used,onclick:()=>{readingStack.push(reading);reading={node:n,key,ids:[...reading.ids,c.id]};drawLobby()}}))});
   }else{
    body.append(el("button",{type:"button",className:"primary choice",textContent:"Quay lại lựa chọn",onclick:()=>{done.add(reading.key);reading=readingStack.pop()||null;drawLobby()}}));
   }
@@ -329,6 +330,7 @@ function drawLobby(){
  $("lobbyTitle").textContent=trail.length===1?(data.tree.prompt||""):(top.node.prompt||"");
  let left=0;
  for(const n of top.node.children){
+  if(!nodeHasContent(n))continue;
   const key=top.key+"/"+n.id,used=done.has(key);if(!used)left++;
   body.append(el("button",{type:"button",className:"secondary choice",textContent:(used?"✓ ":"")+n.label,disabled:used,onclick:()=>{readingStack=[];reading={node:n,key,ids:top.ids};drawLobby()}}));
  }
