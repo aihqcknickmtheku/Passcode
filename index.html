@@ -110,6 +110,15 @@ body.viewer-mode #previewTextTools{margin:8px 12px}
   </div>
  </details>
  <div class="panel"><h2>Media theo mốc thời gian</h2><div id="eventList"></div><button class="secondary" id="addEvent" type="button">＋ Thêm sự kiện</button></div>
+ <div class="panel" id="treePanel">
+  <h2>Sơ đồ tuyến nội dung</h2>
+  <p class="note">Tạo lựa chọn và nội dung thành các node. Kéo nút dây từ node nguồn rồi thả lên node đích để node đích dùng chung nội dung của node nguồn. Có thể nối nhiều node tới cùng một nội dung.</p>
+  <label><input id="treeEnabled" type="checkbox" style="width:auto;margin-right:8px">Dùng sơ đồ cây làm luồng chính khi người xem mở web</label>
+  <div id="treeDiagram" class="tree-diagram"></div>
+  <div class="row"><button class="secondary" id="addRootNode" type="button">＋ Thêm lựa chọn ở cấp đầu</button></div>
+  <div id="treeEditor"></div>
+  <p class="note">Tắt chế độ sơ đồ cây để quay lại luồng timeline cũ. Dữ liệu timeline vẫn được giữ nguyên.</p>
+ </div>
  <div class="panel">
   <h2>Sao lưu và chuyển dữ liệu</h2>
   <p class="note">Xuất JSON để sao lưu danh sách, thứ tự, URL và cài đặt. File JSON không chứa các file ảnh/video cục bộ; hãy dùng URL công khai nếu muốn người khác cũng xem được.</p>
@@ -157,7 +166,7 @@ function normalize(d){
  d.duration=Math.max(10,Math.min(7200,Number(d.duration)||120));
  d.speed=Math.max(10,Math.min(300,Number(d.speed)||45));
  d.events=Array.isArray(d.events)?d.events.map((e,i)=>({id:String(e.id||("ev"+Date.now()+i)),time:Math.max(0,Number(e.time)||0),type:["background","audio","video","caption","text","choice"].includes(e.type)?e.type:"caption",options:Array.isArray(e.options)?e.options.map(o=>({id:String(o.id||newId()),label:String(o.label||""),type:["text","image","audio","video"].includes(o.type)?o.type:"text",text:String(o.text||""),url:String(o.url||"")})):[],lockViewed:e.lockViewed!==false,url:String(e.url||""),caption:String(e.caption||""),text:String(e.text||""),end:Number.isFinite(Number(e.end))?Number(e.end):null,hold:Number.isFinite(Number(e.hold))&&e.hold!==null?Math.max(0,Math.min(60,Number(e.hold))):null})):[];
- d.tree={id:"root",prompt:String(d.tree?.prompt??"Bạn chọn hướng nào?"),children:(d.tree?.children||[]).map(normNode)};
+ d.tree={id:"root",enabled:!!d.tree?.enabled,prompt:String(d.tree?.prompt??"Bạn chọn hướng nào?"),children:(d.tree?.children||[]).map(normNode)};
  return d;
 }
 function normNode(n){const o={id:String(n.id||newId()),label:String(n.label||""),prompt:String(n.prompt||""),type:String(n.type||((n.children||[]).length?"choice":n.video?"video":n.audio?"audio":n.image?"image":"text")),use:String(n.use||"")};for(const k of ["text","image","video","audio"])o[k]=String(n[k]||"");o.children=(n.children||[]).map(normNode);return o}
@@ -188,7 +197,7 @@ function textEventEnd(ev){const start=Math.max(0,Number(ev.time)||0);const text=
 function collect(){data.title=$("mainTitle").value.trim()||"Một lời nhắn dành cho bạn";data.intro=$("mainIntro").value.trim();data.speed=Math.max(10,Math.min(300,Number($("typingSpeed").value)||45));data.textHold=0;data.message=$("fullMessage").value}
 function renderEditor(){
  refreshTotalDuration();
- $("previewMessage").value=previewMessage;$("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;$("textHold").value=Number(data.textHold)||0;$("fullMessage").value=data.message;
+ $("previewMessage").value=previewMessage;$("treeEnabled").checked=!!data.tree.enabled;$("treeEnabled").onchange=()=>{data.tree.enabled=$("treeEnabled").checked;persist();$("editorStatus").textContent=data.tree.enabled?"Đã bật luồng sơ đồ cây cho người xem.":"Đã tắt luồng sơ đồ cây; người xem sẽ dùng timeline.";};$("addRootNode").onclick=()=>addNode(data.tree);renderTree();$("mainTitle").value=data.title;$("mainIntro").value=data.intro;$("totalDuration").value=data.duration;$("typingSpeed").value=data.speed;$("textHold").value=Number(data.textHold)||0;$("fullMessage").value=data.message;
  const list=$("eventList");list.replaceChildren();
  data.events.forEach((ev,i)=>{
   const card=document.createElement("div");card.className="event";
@@ -253,7 +262,7 @@ function nodeHasContent(n){const c=resolveNode(n),t=c.type||"text";return t==="c
 let trail=[], done=new Set(), reading=null, readingStack=[], choiceSession=null, choiceSeen=new Set(), lobbyTypingTimer=null;
 function stopLobbyTyping(){if(lobbyTypingTimer){clearInterval(lobbyTypingTimer);lobbyTypingTimer=null}}
 function typeLobbyText(elm,text){stopLobbyTyping();const value=String(text||"");elm.textContent="";let i=0;lobbyTypingTimer=setInterval(()=>{if(!elm.isConnected){stopLobbyTyping();return}elm.textContent=value.slice(0,++i);if(i>=value.length)stopLobbyTyping()},35)}
-function startViewer(){choiceSession=null;choiceSeen=new Set();show("viewerScreen");setupViewer()}
+function startViewer(){choiceSession=null;choiceSeen=new Set();if(data.tree?.enabled){trail=[{node:data.tree,key:"root",ids:[]}];done=new Set();reading=null;readingStack=[];show("lobby");drawLobby();return;}show("viewerScreen");setupViewer()}
 function el(tag,props){return Object.assign(document.createElement(tag),props)}
 function stopLobbyMedia(){stopLobbyTyping();$("lobbyBody").querySelectorAll("video,audio").forEach(m=>m.pause())}
 function drawLobby(){
@@ -323,6 +332,7 @@ function renderTreeDiagram(){
 }
 function renderTree(){
  renderTreeDiagram();const box=$("treeEditor");box.replaceChildren();
+ const promptLabel=el("label",{textContent:"Câu hỏi / tiêu đề ở cấp đầu"});const prompt=el("textarea",{value:data.tree.prompt||""});prompt.rows=2;prompt.oninput=()=>{data.tree.prompt=prompt.value;renderTreeDiagram()};box.append(promptLabel,prompt);
  const draw=(parent,into)=>parent.children.forEach(n=>{
   const d=el("details",{className:"node",open:openNodes.has(n.id)});d.dataset.nodeId=n.id;d.ondragover=e=>{if(wireSourceId&&wireSourceId!==n.id){e.preventDefault();d.classList.add("wire-target")}};d.ondragleave=()=>d.classList.remove("wire-target");d.ondrop=e=>{e.preventDefault();d.classList.remove("wire-target");if(wireSourceId&&wireSourceId!==n.id){const target=allNodes().find(x=>x.id===n.id),source=allNodes().find(x=>x.id===wireSourceId);if(target&&source){target.use=source.id;wireSourceId=null;renderTree()}}};
   const sum=el("summary",{textContent:n.label||"(chưa đặt tên)"});d.append(sum);
